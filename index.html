@@ -289,38 +289,38 @@
             }
             .blueprint-grid > div {
                 min-width: 1260px !important;
-                zoom: 0.78 !important;
+                zoom: 0.74 !important;
                 transform: none !important;
                 padding-top: 4px !important;
                 padding-bottom: 2px !important;
-                gap: 10px !important;
+                gap: 8px !important;
             }
-            /* Tabelas lado a lado e ultra-compactas no rodape da pagina unica */
+            /* Tabelas lado a lado com fonte maior e compactas no rodape da pagina unica */
             main > section:last-of-type {
                 display: grid !important;
                 grid-template-columns: 4.5fr 7.5fr !important;
-                gap: 3px !important;
+                gap: 4px !important;
                 align-items: start !important;
             }
             main > section:last-of-type table {
-                font-size: 6.2px !important;
+                font-size: 7.8px !important;
                 width: 100% !important;
             }
             main > section:last-of-type th,
             main > section:last-of-type td {
-                padding: 1px 3px !important;
-                line-height: 1.05 !important;
+                padding: 1.5px 4px !important;
+                line-height: 1.15 !important;
             }
             main > section:last-of-type tfoot td {
-                padding: 1.5px 3px !important;
+                padding: 2px 4px !important;
             }
             .inv-input,
             .inv-label-input,
             #inv-base-date {
                 border-color: transparent !important;
                 background: transparent !important;
-                font-size: 6.2px !important;
-                line-height: 1.05 !important;
+                font-size: 7.8px !important;
+                line-height: 1.15 !important;
                 padding: 0 !important;
                 height: auto !important;
             }
@@ -369,7 +369,7 @@
                         CONTROLE DOS TABLETS - PROJETO CAPPE
                     </h1>
                     <p id="header-base-date" class="font-mono text-[11px] font-medium uppercase tracking-widest text-[#555555] mt-1">
-                        TUTIPLAST - DATA BASE: 30/12/2026
+                        FILIAL - DATA BASE: 22/12/2026
                     </p>
                 </div>
             </div>
@@ -1087,6 +1087,19 @@
             inventoryLabels = { ...DEFAULT_INV_LABELS };
             inventoryBaseDate = 'BASE: 30/12/2026';
         }
+                }
+            } catch (err) {
+                console.warn('Falha ao ler localStorage:', err);
+            }
+            machines = JSON.parse(JSON.stringify(DEFAULT_MACHINES)).map(m => ({
+                ...m,
+                bancada: '',
+                bancada2: ''
+            }));
+            inventoryCounts = { ...DEFAULT_INV_COUNTS };
+            inventoryLabels = { ...DEFAULT_INV_LABELS };
+            inventoryBaseDate = 'BASE: 22/12/2026';
+        }
 
         function saveData() {
             try {
@@ -1234,7 +1247,7 @@
             }
             const headerDateEl = document.getElementById('header-base-date');
             if (headerDateEl) {
-                headerDateEl.textContent = `TUTIPLAST - DATA ${inventoryBaseDate}`;
+                headerDateEl.textContent = `FILIAL - DATA ${inventoryBaseDate}`;
             }
 
             document.querySelectorAll('.inv-input').forEach(inp => {
@@ -1624,7 +1637,7 @@
             inventoryBaseDate = e.target.value;
             const headerDateEl = document.getElementById('header-base-date');
             if (headerDateEl) {
-                headerDateEl.textContent = `TUTIPLAST - DATA ${inventoryBaseDate}`;
+                headerDateEl.textContent = `FILIAL - DATA ${inventoryBaseDate}`;
             }
             saveData();
         });
@@ -1668,7 +1681,7 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'controle_tablets_cappe_22-12-2026.csv';
+            link.download = 'controle_tablets_cappe_30-12-2026.csv';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
