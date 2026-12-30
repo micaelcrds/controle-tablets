@@ -1087,19 +1087,6 @@
             inventoryLabels = { ...DEFAULT_INV_LABELS };
             inventoryBaseDate = 'BASE: 30/12/2026';
         }
-                }
-            } catch (err) {
-                console.warn('Falha ao ler localStorage:', err);
-            }
-            machines = JSON.parse(JSON.stringify(DEFAULT_MACHINES)).map(m => ({
-                ...m,
-                bancada: '',
-                bancada2: ''
-            }));
-            inventoryCounts = { ...DEFAULT_INV_COUNTS };
-            inventoryLabels = { ...DEFAULT_INV_LABELS };
-            inventoryBaseDate = 'BASE: 22/12/2026';
-        }
 
         function saveData() {
             try {
