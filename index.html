@@ -179,7 +179,7 @@
         @media print {
             @page {
                 size: A4 landscape;
-                margin: 3mm;
+                margin: 2.5mm;
             }
             * {
                 -webkit-print-color-adjust: exact !important;
@@ -191,23 +191,23 @@
                 height: auto !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                overflow: visible !important;
+                overflow: hidden !important;
             }
             header {
                 position: static !important;
-                border-bottom: 1.5px solid #111111 !important;
+                border-bottom: 1px solid #111111 !important;
             }
             header > div {
                 padding: 2px 6px !important;
             }
             header img {
-                height: 18px !important;
+                height: 16px !important;
             }
             header h1 {
-                font-size: 9.5px !important;
+                font-size: 9px !important;
             }
             header p {
-                font-size: 7px !important;
+                font-size: 6.5px !important;
                 margin-top: 0 !important;
             }
             .no-print,
@@ -233,18 +233,18 @@
                 margin: 0 !important;
                 display: flex !important;
                 flex-direction: column !important;
-                gap: 3px !important;
+                gap: 2px !important;
             }
-            /* Compacta KPIs ao maximo para dar destaque a planta */
+            /* Compacta KPIs ao maximo */
             section[aria-label="Indicadores Principais"] {
                 display: grid !important;
                 grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
             }
             section[aria-label="Indicadores Principais"] > div {
-                padding: 2px 6px !important;
+                padding: 1.5px 5px !important;
             }
             section[aria-label="Indicadores Principais"] .text-4xl {
-                font-size: 14px !important;
+                font-size: 12px !important;
                 line-height: 1 !important;
             }
             section[aria-label="Indicadores Principais"] .mt-2\.5,
@@ -254,70 +254,81 @@
             }
             section[aria-label="Indicadores Principais"] .text-\[10px\],
             section[aria-label="Indicadores Principais"] .text-xs {
-                font-size: 6.5px !important;
-                line-height: 1.1 !important;
+                font-size: 6px !important;
+                line-height: 1.05 !important;
             }
-            /* Compacta Legenda */
+            /* Compacta Legenda em 1 unica faixa */
             #legend-bar {
-                padding: 2px 4px !important;
-                gap: 3px !important;
+                padding: 1.5px 4px !important;
+                gap: 2px !important;
             }
             #legend-bar button,
             #legend-bar > div {
-                padding: 1px 4px !important;
-                font-size: 6.5px !important;
-                gap: 3px !important;
+                padding: 1px 3px !important;
+                font-size: 6px !important;
+                gap: 2px !important;
+                line-height: 1 !important;
             }
             #legend-bar .w-3\.5 {
-                width: 8px !important;
-                height: 8px !important;
+                width: 7px !important;
+                height: 7px !important;
             }
             /* Compacta cabecalhos das secoes */
             main section > div:first-child {
-                padding: 1.5px 6px !important;
+                padding: 1px 5px !important;
             }
             main section > div:first-child span,
             main section > div:first-child h2 {
-                font-size: 7.5px !important;
+                font-size: 7px !important;
             }
-            /* Planta baixa em destaque ocupando toda a largura, incluindo Area 05 sem corte */
+            /* Planta baixa em destaque maximo, ajustada para caber com folga na largura e altura A4 */
             .blueprint-grid {
                 overflow: hidden !important;
-                padding: 3px 4px !important;
+                padding: 2px 3px !important;
                 height: auto !important;
             }
             .blueprint-grid > div {
                 min-width: 1260px !important;
-                zoom: 0.72 !important;
+                zoom: 0.78 !important;
                 transform: none !important;
-                padding-top: 6px !important;
+                padding-top: 4px !important;
                 padding-bottom: 2px !important;
-                gap: 14px !important;
+                gap: 10px !important;
             }
-            /* Coloca Resumo por Area e Inventario CAPPE lado a lado e bem compactos */
+            /* Tabelas lado a lado e ultra-compactas no rodape da pagina unica */
             main > section:last-of-type {
                 display: grid !important;
-                grid-template-columns: 5fr 7fr !important;
-                gap: 4px !important;
+                grid-template-columns: 4.5fr 7.5fr !important;
+                gap: 3px !important;
                 align-items: start !important;
             }
             main > section:last-of-type table {
-                font-size: 7px !important;
+                font-size: 6.2px !important;
+                width: 100% !important;
             }
             main > section:last-of-type th,
             main > section:last-of-type td {
-                padding: 1.5px 4px !important;
-                line-height: 1.1 !important;
+                padding: 1px 3px !important;
+                line-height: 1.05 !important;
+            }
+            main > section:last-of-type tfoot td {
+                padding: 1.5px 3px !important;
             }
             .inv-input,
             .inv-label-input,
             #inv-base-date {
                 border-color: transparent !important;
                 background: transparent !important;
-                font-size: 7px !important;
+                font-size: 6.2px !important;
+                line-height: 1.05 !important;
                 padding: 0 !important;
                 height: auto !important;
-                width: auto !important;
+            }
+            .inv-label-input {
+                width: 100% !important;
+            }
+            .inv-input {
+                width: 24px !important;
             }
             section {
                 break-inside: avoid !important;
@@ -347,7 +358,7 @@
                         CONTROLE DOS TABLETS - PROJETO CAPPE
                     </h1>
                     <p id="header-base-date" class="font-mono text-[11px] font-medium uppercase tracking-widest text-[#555555] mt-1">
-                        DATA BASE: 30/12/2026
+                        TUTIPLAST - DATA BASE: 22/12/2026
                     </p>
                 </div>
             </div>
@@ -621,7 +632,7 @@
                     <input
                         type="text"
                         id="inv-base-date"
-                        value="BASE: 30/12/2026"
+                        value="BASE: 22/12/2026"
                         class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#555555] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5 text-right w-40"
                     >
                 </div>
@@ -843,7 +854,7 @@
                 <h4 class="font-mono text-xs font-bold uppercase tracking-widest text-[#111111]">RESETAR DADOS</h4>
             </div>
             <p class="text-xs text-[#333333]">
-                Todas as alterações salvas localmente serão restauradas para o estado original de referência (30/12/2026).
+                Todas as alterações salvas localmente serão restauradas para o estado original de referência (22/12/2026).
             </p>
             <div class="flex justify-end gap-2 pt-2">
                 <button id="confirm-cancel-btn" class="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-white border border-[#111111] hover:bg-[#F4F4F4] cursor-pointer">CANCELAR</button>
@@ -1027,7 +1038,7 @@
         let machines = [];
         let inventoryCounts = { ...DEFAULT_INV_COUNTS };
         let inventoryLabels = { ...DEFAULT_INV_LABELS };
-        let inventoryBaseDate = 'BASE: 30/12/2026';
+        let inventoryBaseDate = 'BASE: 22/12/2026';
         let showHiddenInvRows = false;
         let activeFilters = new Set();
         let searchQuery = '';
@@ -1049,7 +1060,7 @@
                         machines = parsed.machines.map(m => ({ ...m, bancada: m.bancada || '', bancada2: m.bancada2 || '' }));
                         inventoryCounts = { ...DEFAULT_INV_COUNTS, ...(parsed.inventoryCounts || {}) };
                         inventoryLabels = { ...DEFAULT_INV_LABELS, ...(parsed.inventoryLabels || {}) };
-                        inventoryBaseDate = parsed.inventoryBaseDate || 'BASE: 30/12/2026';
+                        inventoryBaseDate = parsed.inventoryBaseDate || 'BASE: 22/12/2026';
                         return;
                     }
                 }
@@ -1063,7 +1074,7 @@
             }));
             inventoryCounts = { ...DEFAULT_INV_COUNTS };
             inventoryLabels = { ...DEFAULT_INV_LABELS };
-            inventoryBaseDate = 'BASE: 30/12/2026';
+            inventoryBaseDate = 'BASE: 22/12/2026';
         }
 
         function saveData() {
@@ -1646,7 +1657,7 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'controle_tablets_cappe_30-12-2026.csv';
+            link.download = 'controle_tablets_cappe_22-12-2026.csv';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -1685,7 +1696,7 @@
             }));
             inventoryCounts = { ...DEFAULT_INV_COUNTS };
             inventoryLabels = { ...DEFAULT_INV_LABELS };
-            inventoryBaseDate = 'BASE: 30/12/2026';
+            inventoryBaseDate = 'BASE: 22/12/2026';
             showHiddenInvRows = false;
             activeFilters.clear();
             searchQuery = '';
@@ -1698,7 +1709,7 @@
             renderFloorplan();
             confirmModal.classList.add('hidden');
             confirmModal.classList.remove('flex');
-            showToast('DADOS RESTAURADOS PARA 30/12/2026');
+            showToast('DADOS RESTAURADOS PARA 22/12/2026');
         });
 
         window.addEventListener('DOMContentLoaded', () => {
