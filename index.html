@@ -807,16 +807,16 @@
             yellow: {
                 id: 'yellow',
                 label: 'Recém retirado p/ conserto',
-                bg: '#FDE800',
-                text: '#111111',
+                bg: '#F50000',
+                text: '#FFFFFF',
                 border: '#111111',
                 countsAsInstalled: false
             },
             red: {
                 id: 'red',
                 label: 'Recém retirado',
-                bg: '#F50000',
-                text: '#FFFFFF',
+                bg: '#FDE800',
+                text: '#111111',
                 border: '#111111',
                 countsAsInstalled: false
             }
@@ -939,7 +939,7 @@
         let inventoryLabels = { ...DEFAULT_INV_LABELS };
         let inventoryBaseDate = 'BASE: 22/12/2026';
         let showHiddenInvRows = false;
-        let activeFilter = null;
+        let activeFilters = new Set();
         let searchQuery = '';
         let showBancada = true;
         let editingCode = null;
@@ -1170,15 +1170,18 @@
         }
 
         /**
-         * Legenda clicavel que filtra o mapa
+         * Legenda clicavel com selecao multipla que filtra o mapa
+         * e soma corretamente 2 tablets nas maquinas 2T · 2 CAV
          */
         function renderLegend() {
             const bar = document.getElementById('legend-bar');
             bar.innerHTML = '';
 
             Object.values(STATUS_CONFIG).forEach(st => {
-                const count = machines.filter(m => m.status === st.id).length;
-                const isActive = activeFilter === st.id;
+                const list = machines.filter(m => m.status === st.id);
+                const machineCount = list.length;
+                const tabletCount = list.reduce((acc, m) => acc + (m.doubleTablet ? 2 : 1), 0);
+                const isActive = activeFilters.has(st.id);
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -1187,14 +1190,21 @@
                         ? 'bg-[#111111] text-white border-[#111111]'
                         : 'bg-white text-[#111111] border-[#D4D4D4] hover:border-[#111111]'
                 }`;
+                const countLabel = tabletCount !== machineCount
+                    ? `(${tabletCount} tab. / ${machineCount} máq.)`
+                    : `(${tabletCount})`;
                 btn.innerHTML = `
                     <span class="w-3.5 h-3.5 inline-block border border-[#111111] shrink-0" style="background-color:${st.bg};"></span>
                     <span>${st.label}</span>
-                    <span class="font-mono tabular-nums font-bold">(${count})</span>
+                    <span class="font-mono tabular-nums font-bold">${countLabel}</span>
                 `;
                 btn.addEventListener('click', () => {
-                    activeFilter = activeFilter === st.id ? null : st.id;
-                    document.getElementById('clear-filter-btn').classList.toggle('hidden', !activeFilter);
+                    if (activeFilters.has(st.id)) {
+                        activeFilters.delete(st.id);
+                    } else {
+                        activeFilters.add(st.id);
+                    }
+                    document.getElementById('clear-filter-btn').classList.toggle('hidden', activeFilters.size === 0);
                     renderLegend();
                     renderFloorplan();
                 });
@@ -1208,7 +1218,7 @@
             doubleBadge.innerHTML = `
                 <span class="bg-[#FDE800] text-[#111111] border border-[#111111] font-mono text-[9px] font-extrabold px-1.5 py-0.5">2T · 2 CAV</span>
                 <span>2 tablets = rodando 2 cavidades no momento</span>
-                <span class="font-mono tabular-nums font-bold">(${doubleCount})</span>
+                <span class="font-mono tabular-nums font-bold">(${doubleCount} máq. / ${doubleCount * 2} tab.)</span>
             `;
             bar.appendChild(doubleBadge);
         }
@@ -1225,7 +1235,7 @@
         function createMachineElement(machine) {
             const st = STATUS_CONFIG[machine.status];
             const normalizedQuery = searchQuery.trim().toLowerCase();
-            const dimmed = activeFilter && machine.status !== activeFilter;
+            const dimmed = activeFilters.size > 0 && !activeFilters.has(machine.status);
             const b1 = (machine.bancada || '').toLowerCase();
             const b2 = (machine.bancada2 || '').toLowerCase();
             const matched = normalizedQuery && (
@@ -1491,7 +1501,7 @@
         });
 
         document.getElementById('clear-filter-btn').addEventListener('click', () => {
-            activeFilter = null;
+            activeFilters.clear();
             document.getElementById('clear-filter-btn').classList.add('hidden');
             renderLegend();
             renderFloorplan();
@@ -1577,7 +1587,7 @@
             inventoryLabels = { ...DEFAULT_INV_LABELS };
             inventoryBaseDate = 'BASE: 22/12/2026';
             showHiddenInvRows = false;
-            activeFilter = null;
+            activeFilters.clear();
             searchQuery = '';
             searchInput.value = '';
             clearSearchBtn.classList.add('hidden');
