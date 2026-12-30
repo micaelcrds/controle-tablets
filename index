@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONTROLE DOS TABLETS - PROJETO CAPPE | TUTIPLAST</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes: Inter e JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Diretriz Engenharia Suica: cantos retos (0px) e alto contraste */
+        * {
+            border-radius: 0px !important;
+        }
+
+        body {
+            background-color: #F4F4F4;
+            color: #111111;
+            font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Textura sutil de blueprint tecnico no fundo do mapa */
+        .blueprint-grid {
+            background-color: #FFFFFF;
+            background-image:
+                linear-gradient(to right, rgba(17, 17, 17, 0.035) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(17, 17, 17, 0.035) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* Destaque pulsante para busca */
+        @keyframes swiss-pulse {
+            0%, 100% {
+                outline: 3px solid #111111;
+                outline-offset: 1px;
+                box-shadow: 0 0 0 0 rgba(17, 17, 17, 0.7);
+                z-index: 30;
+            }
+            50% {
+                outline: 3px solid #F50000;
+                outline-offset: 3px;
+                box-shadow: 0 0 0 8px rgba(245, 0, 0, 0);
+                z-index: 30;
+            }
+        }
+
+        .search-match {
+            animation: swiss-pulse 1.05s infinite ease-in-out;
+        }
+
+        /* Cartao de maquina fiel ao desenho da planta */
+        .machine-node {
+            width: 58px;
+            height: 54px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1.5px solid #111111;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.05;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.1s ease, opacity 0.15s ease, box-shadow 0.1s ease;
+        }
+
+        .machine-node:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 0 #111111;
+            z-index: 20;
+        }
+
+        .machine-dimmed {
+            opacity: 0.16;
+            filter: grayscale(100%);
+        }
+
+        /* Micro-tag 2T · 2 CAV acima da maquina */
+        .double-tag {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Inter', sans-serif;
+            font-size: 8.5px;
+            font-weight: 800;
+            color: #111111;
+            white-space: nowrap;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            background: #FDE800;
+            padding: 1.5px 3px;
+            border: 1px solid #111111;
+            z-index: 10;
+        }
+
+        /* Badge do numero da bancada dentro do card da maquina */
+        .bancada-badge {
+            position: absolute;
+            bottom: 1px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 7.5px;
+            font-weight: 700;
+            line-height: 1;
+            padding: 1px 3px;
+            background-color: #111111;
+            color: #FFFFFF;
+            white-space: nowrap;
+            max-width: calc(100% - 4px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            z-index: 5;
+        }
+
+        /* Etiqueta vertical amarela das areas (identica a planta) */
+        .area-badge-vertical {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            background-color: #FDE800;
+            color: #111111;
+            border: 1.5px solid #111111;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            letter-spacing: 0.08em;
+            flex-shrink: 0;
+        }
+
+        /* Borda pontilhada tecnica */
+        .dashed-strip {
+            border: 1.5px dashed #111111;
+            background-color: rgba(255, 255, 255, 0.72);
+        }
+
+        /* Scrollbar tecnica */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F4F4F4;
+            border: 1px solid #D4D4D4;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #111111;
+        }
+
+        /* Regras de impressao / exportacao para PDF (paisagem) */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 8mm;
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body {
+                background-color: #FFFFFF !important;
+            }
+            header {
+                position: static !important;
+                border-bottom: 2px solid #111111 !important;
+            }
+            .no-print,
+            #search-input,
+            #clear-search-btn,
+            #export-csv-btn,
+            #reset-btn,
+            #print-pdf-btn,
+            #toggle-bancada-btn,
+            #clear-filter-btn,
+            #restore-hidden-rows-btn,
+            #edit-backdrop,
+            #edit-drawer,
+            #confirm-modal,
+            #custom-tooltip,
+            #toast,
+            footer {
+                display: none !important;
+            }
+            main {
+                max-width: 100% !important;
+                padding: 8px 0 0 0 !important;
+            }
+            .blueprint-grid {
+                overflow: visible !important;
+                padding: 8px !important;
+            }
+            .blueprint-grid > div {
+                min-width: 0 !important;
+                transform: scale(0.76);
+                transform-origin: top left;
+                width: 131%;
+            }
+            .inv-input,
+            .inv-label-input,
+            #inv-base-date {
+                border-color: transparent !important;
+                background: transparent !important;
+            }
+            section {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#111111] selection:text-white">
+
+    <!-- CABECALHO SUPERIOR -->
+    <header class="bg-white border-b border-[#111111] sticky top-0 z-30">
+        <div class="max-w-[1720px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <!-- Logo, Titulo e Subtitulo -->
+            <div class="flex items-center gap-3">
+                <img
+                    src="logo.png"
+                    alt="Tutiplast"
+                    class="h-9 w-auto object-contain shrink-0"
+                    onerror="this.style.display='none'; document.getElementById('logo-fallback').classList.remove('hidden');"
+                >
+                <div id="logo-fallback" class="hidden bg-[#111111] text-white border border-[#111111] px-2.5 py-1.5 font-mono text-xs font-bold tracking-widest uppercase shrink-0">
+                    CAPPE
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-extrabold uppercase tracking-tight text-[#111111] leading-none">
+                        CONTROLE DOS TABLETS - PROJETO CAPPE
+                    </h1>
+                    <p id="header-base-date" class="font-mono text-[11px] font-medium uppercase tracking-widest text-[#555555] mt-1">
+                        TUTIPLAST - DATA BASE: 22/12/2026
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controles: Busca, Imprimir PDF, Exportar CSV, Resetar Dados -->
+            <div class="flex flex-wrap items-center gap-2 no-print">
+                <div class="relative flex-1 sm:flex-none sm:w-64">
+                    <svg class="w-3.5 h-3.5 text-[#111111] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                    </svg>
+                    <input
+                        id="search-input"
+                        type="text"
+                        placeholder="BUSCAR MÁQ. OU BANCADA"
+                        class="w-full pl-9 pr-8 py-2 text-[11px] font-mono uppercase tracking-wider bg-[#F4F4F4] border border-[#111111] text-[#111111] placeholder:text-[#666666] focus:outline-none focus:bg-white transition"
+                    >
+                    <button id="clear-search-btn" title="Limpar busca" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[#111111] hover:text-[#F50000] cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <button id="print-pdf-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-widest bg-white text-[#111111] border border-[#111111] hover:bg-[#111111] hover:text-white transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    IMPRIMIR / PDF
+                </button>
+
+                <button id="export-csv-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-widest bg-[#111111] text-white border border-[#111111] hover:bg-[#2E9B33] hover:border-[#2E9B33] transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    EXPORTAR CSV
+                </button>
+
+                <button id="reset-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-widest bg-white text-[#111111] border border-[#111111] hover:bg-[#F4F4F4] transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                    RESETAR DADOS
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTEUDO PRINCIPAL -->
+    <main class="max-w-[1720px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+
+        <!-- BARRA DE KPIS -->
+        <section aria-label="Indicadores Principais" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[#111111] bg-white">
+            <!-- KPI 1: Total Injetoras -->
+            <div class="p-4 border-r border-b border-[#111111] flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-[#555555]">01 / TOTAL INJETORAS</span>
+                    <span class="font-mono text-[10px] font-bold uppercase border border-[#D4D4D4] px-1.5 py-0.5">5 ÁREAS</span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-2">
+                    <span id="kpi-total-machines" class="font-mono tabular-nums text-4xl font-bold text-[#111111]">68</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#555555]">MÁQUINAS</span>
+                </div>
+                <div class="mt-2 pt-2 border-t border-[#D4D4D4] font-mono text-[10px] uppercase text-[#555555]">
+                    DISPOSIÇÃO EXATA DO CHÃO DE FÁBRICA
+                </div>
+            </div>
+
+            <!-- KPI 2: Tablets Instalados nas Maquinas -->
+            <div class="p-4 border-r border-b border-[#111111] flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-[#555555]">02 / TABLETS INSTALADOS (MAPA)</span>
+                    <span class="w-3 h-3 bg-[#2E9B33] border border-[#111111] inline-block"></span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-2">
+                    <span id="kpi-installed-map" class="font-mono tabular-nums text-4xl font-bold text-[#2E9B33]">42</span>
+                    <span id="kpi-installed-units" class="font-mono tabular-nums text-xs font-bold text-[#111111]">(38 MÁQ.)</span>
+                </div>
+                <div id="kpi-installed-breakdown" class="mt-2 pt-2 border-t border-[#D4D4D4] font-mono text-[10px] uppercase text-[#555555]">
+                    VERDE: 0 | AZUL: 0
+                </div>
+            </div>
+
+            <!-- KPI 3: Taxa de Cobertura -->
+            <div class="p-4 border-r border-b border-[#111111] flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-[#555555]">03 / TAXA DE COBERTURA</span>
+                    <span id="kpi-inv-pct-badge" class="font-mono tabular-nums text-[10px] font-bold bg-[#111111] text-white px-1.5 py-0.5">73,8%</span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-2">
+                    <span id="kpi-coverage-pct" class="font-mono tabular-nums text-4xl font-bold text-[#111111]">61,8%</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#555555]">DO MAPA</span>
+                </div>
+                <div id="kpi-inv-summary-line" class="mt-2 pt-2 border-t border-[#D4D4D4] font-mono text-[10px] uppercase text-[#555555]">
+                    INVENTÁRIO TOTAL: 65 TABLETS (48 INST.)
+                </div>
+            </div>
+
+            <!-- KPI 4: Unidades com *2 tablets (2 cavidades) -->
+            <div class="p-4 border-r border-b border-[#111111] flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-[#555555]">04 / OPERAÇÃO DUPLA (2 CAV.)</span>
+                    <span class="font-mono text-[10px] font-bold bg-[#FDE800] text-[#111111] border border-[#111111] px-1.5 py-0.5">2T · 2 CAV</span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-2">
+                    <span id="kpi-double-count" class="font-mono tabular-nums text-4xl font-bold text-[#111111]">04</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#555555]">INJETORAS</span>
+                </div>
+                <div class="mt-2 pt-2 border-t border-[#D4D4D4] font-mono text-[10px] uppercase text-[#555555]">
+                    2 TABLETS = RODANDO 2 CAVIDADES
+                </div>
+            </div>
+        </section>
+
+        <!-- LEGENDA INTERATIVA (FILTRO CLICAVEL) -->
+        <section class="bg-white border border-[#111111]">
+            <div class="px-4 py-2 border-b border-[#111111] bg-[#F4F4F4] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-[#111111]">
+                        LEGENDA INTERATIVA
+                    </span>
+                    <span class="text-[11px] text-[#555555]">: Clique em qualquer status para filtrar o mapa</span>
+                </div>
+                <button id="clear-filter-btn" class="hidden self-start sm:self-auto font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 bg-[#111111] text-white hover:bg-[#F50000] transition cursor-pointer">
+                    LIMPAR FILTRO (MOSTRAR 68)
+                </button>
+            </div>
+            <div id="legend-bar" class="p-3 flex flex-wrap items-center gap-2">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
+        <!-- PLANTA BAIXA: DISPOSICAO ESPACIAL EXATA DA IMAGEM -->
+        <section class="bg-white border border-[#111111]">
+            <div class="px-4 py-2.5 border-b border-[#111111] bg-[#111111] text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <span class="font-mono text-xs font-bold uppercase tracking-widest">
+                        PLANTA BAIXA - DISPOSIÇÃO EXATA DAS 68 INJETORAS
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 no-print">
+                    <button
+                        id="toggle-bancada-btn"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest border border-white bg-[#FDE800] text-[#111111] hover:bg-white transition cursor-pointer"
+                    >
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <rect x="3" y="4" width="18" height="16"/>
+                            <path d="M7 8h10M7 12h6"/>
+                        </svg>
+                        <span id="toggle-bancada-label">OCULTAR BANCADA</span>
+                    </button>
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-[#D4D4D4]">
+                        CLIQUE EM UMA MÁQUINA PARA EDITAR
+                    </span>
+                </div>
+            </div>
+
+            <!-- CONTAINER DO MAPA (PLANTA BAIXA FIEL AO POWERPOINT) -->
+            <div class="blueprint-grid p-4 sm:p-6 overflow-x-auto">
+                <div class="min-w-[1260px] flex flex-col gap-6 pt-3 pb-2">
+
+                    <!-- AREA 04 (TOPO: 19 INJETORAS) -->
+                    <div class="flex items-stretch gap-2">
+                        <div class="area-badge-vertical">04</div>
+                        <div class="dashed-strip px-3 pt-5 pb-3 flex-1">
+                            <div id="area-04-container" class="flex items-center gap-[8px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- AREA 03 (MEIO: 6 ESQUERDA + CORREDOR + 11 DIREITA) -->
+                    <div class="flex items-stretch gap-2">
+                        <div class="area-badge-vertical">03</div>
+                        <div class="dashed-strip px-3 pt-5 pb-3 flex-1 flex items-center justify-between gap-4">
+                            <div id="area-03-left" class="flex items-center gap-[8px] pl-4"></div>
+                            <div id="area-03-right" class="flex items-center gap-[8px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- AREA 01 (INFERIOR ESQUERDA) + AREA 02 & AREA 05 (INFERIOR DIREITA) -->
+                    <div class="flex items-start justify-between gap-10">
+
+                        <!-- AREA 01 (BLOCO EM "L": 7 EM CIMA + 5 EMBAIXO) -->
+                        <div class="flex items-stretch gap-2">
+                            <div class="area-badge-vertical">01</div>
+                            <div class="flex flex-col">
+                                <div class="dashed-strip border-b-0 px-3 pt-4 pb-2">
+                                    <div id="area-01-row1" class="flex items-center gap-[8px]"></div>
+                                </div>
+                                <div class="dashed-strip border-t-0 px-3 pb-3 pt-1 self-start">
+                                    <div id="area-01-row2" class="flex items-center gap-[8px]"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AREA 02 + AREA 05 -->
+                        <div class="flex flex-col gap-3">
+                            <!-- AREA 02 (11 EM CIMA + 4 NAS COLUNAS 2..5) -->
+                            <div class="flex items-stretch gap-2">
+                                <div class="area-badge-vertical">02</div>
+                                <div class="flex flex-col">
+                                    <div class="dashed-strip border-b-0 px-3 pt-5 pb-2">
+                                        <div id="area-02-row1" class="flex items-center gap-[8px]"></div>
+                                    </div>
+                                    <div class="dashed-strip border-t-0 px-3 pb-3 pt-1 self-start flex items-center">
+                                        <!-- Espacador equivalente a 1 maquina (58px + 8px gap) para alinhar sob a coluna 2 -->
+                                        <div class="w-[66px] shrink-0"></div>
+                                        <div id="area-02-row2" class="flex items-center gap-[8px]"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AREA 05 (ENCAIXADA ABAIXO DAS ULTIMAS 5 DA AREA 02) -->
+                            <div class="flex items-stretch gap-2 justify-end">
+                                <div class="area-badge-vertical">05</div>
+                                <div class="dashed-strip px-3 pt-4 pb-3">
+                                    <div id="area-05-container" class="flex items-center gap-[8px]"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAINEIS DE RESUMO: POR AREA + INVENTARIO CAPPE -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <!-- Tabela Resumo por Area -->
+            <div class="xl:col-span-5 bg-white border border-[#111111] flex flex-col self-start">
+                <div class="px-4 py-2.5 border-b border-[#111111] bg-[#F4F4F4] flex items-center justify-between">
+                    <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-[#111111]">
+                        RESUMO POR ÁREA (TEMPO REAL)
+                    </h2>
+                    <span class="font-mono text-[10px] uppercase tracking-wider text-[#2E9B33] font-bold">
+                        AUTO-CÁLCULO
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs border-collapse">
+                        <thead>
+                            <tr class="border-b border-[#111111] text-[#555555] uppercase font-mono text-[10px] tracking-wider">
+                                <th class="text-left px-4 py-2.5 font-bold">ÁREA</th>
+                                <th class="text-center px-3 py-2.5 font-bold">INJETORAS TTL</th>
+                                <th class="text-center px-3 py-2.5 font-bold">TABLETS INST.</th>
+                                <th class="text-right px-4 py-2.5 font-bold">TAXA</th>
+                            </tr>
+                        </thead>
+                        <tbody id="area-summary-tbody" class="divide-y divide-[#D4D4D4] font-mono tabular-nums">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                        <tfoot>
+                            <tr class="border-t-2 border-[#111111] bg-[#111111] text-white font-mono tabular-nums font-bold">
+                                <td class="px-4 py-2.5 uppercase tracking-wider">TOTAL</td>
+                                <td id="tbl-area-total-inj" class="px-3 py-2.5 text-center">68</td>
+                                <td id="tbl-area-total-tab" class="px-3 py-2.5 text-center text-[#7CE081]">42</td>
+                                <td id="tbl-area-total-pct" class="px-4 py-2.5 text-right text-[#7CE081]">61,8%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabela de Inventario CAPPE (TOTALMENTE EDITAVEL) -->
+            <div class="xl:col-span-7 bg-white border border-[#111111] self-start">
+                <div class="px-4 py-2.5 border-b border-[#111111] bg-[#F4F4F4] flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-[#111111]">
+                            INVENTÁRIO CAPPE - TABLETS
+                        </h2>
+                        <button
+                            id="restore-hidden-rows-btn"
+                            type="button"
+                            class="hidden font-mono text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white transition cursor-pointer"
+                            title="Mostrar linhas que foram deixadas em branco para editar novamente"
+                        >
+                            + MOSTRAR OCULTAS
+                        </button>
+                    </div>
+                    <input
+                        type="text"
+                        id="inv-base-date"
+                        value="BASE: 22/12/2026"
+                        class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#555555] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5 text-right w-40"
+                    >
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs border-collapse">
+                        <thead>
+                            <tr class="border-b border-[#111111] text-[#555555] uppercase font-mono text-[10px] tracking-wider">
+                                <th class="text-left px-4 py-2.5 font-bold border-r border-[#D4D4D4]">STATUS</th>
+                                <th class="text-left px-4 py-2.5 font-bold border-r border-[#D4D4D4]">DESCRIÇÃO</th>
+                                <th class="text-center px-3 py-2.5 font-bold w-20 border-r border-[#D4D4D4]">QTDE.</th>
+                                <th class="text-center px-3 py-2.5 font-bold w-20">TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#D4D4D4]">
+                            <tr data-inv-row="filial">
+                                <td rowspan="2" id="inv-status-inst" class="px-4 py-2 font-bold uppercase text-[10px] tracking-wider text-[#1F6F23] bg-[#EFFAF0] border-r border-[#D4D4D4] align-middle">
+                                    INSTALADOS
+                                </td>
+                                <td class="px-2 py-1 text-[#111111] border-r border-[#D4D4D4]">
+                                    <input type="text" data-inv-label-key="filial" class="inv-label-input w-full text-xs text-[#111111] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-1" value="Tablets Consertados em uso na Produção Filial">
+                                </td>
+                                <td id="inv-filial" class="px-3 py-2 text-center font-mono tabular-nums font-bold text-[#111111] border-r border-[#D4D4D4]" title="Calculado automaticamente pelo mapa (inclui 2T · 2 CAV)">42</td>
+                                <td rowspan="2" id="inv-inst-total" class="px-3 py-2 text-center font-mono tabular-nums font-bold text-[#1F6F23] bg-[#EFFAF0] align-middle">48</td>
+                            </tr>
+                            <tr data-inv-row="matriz">
+                                <td class="px-2 py-1 text-[#111111] border-r border-[#D4D4D4]">
+                                    <input type="text" data-inv-label-key="matriz" class="inv-label-input w-full text-xs text-[#111111] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-1" value="Tablets Consertados em uso na Produção Matriz">
+                                </td>
+                                <td class="px-2 py-1 text-center border-r border-[#D4D4D4]">
+                                    <input type="number" min="0" data-inv-key="matriz" class="inv-input w-14 text-center font-mono tabular-nums font-bold text-[#111111] bg-[#F4F4F4] border border-[#D4D4D4] focus:border-[#111111] focus:bg-white py-0.5 focus:outline-none" value="6">
+                                </td>
+                            </tr>
+                            <tr data-inv-row="logistica">
+                                <td rowspan="6" id="inv-status-not" class="px-4 py-2 font-bold uppercase text-[10px] tracking-wider text-[#B45309] bg-[#FFFBEB] border-r border-[#D4D4D4] align-middle">
+                                    NÃO INSTALADOS
+                                </td>
+                                <td class="px-2 py-1 text-[#111111] border-r border-[#D4D4D4]">
+                                    <input type="text" data-inv-label-key="logistica" class="inv-label-input w-full text-xs text-[#111111] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5" value="Aguardando Instalação (Sala Logística Filial)">
+                                </td>
+                                <td class="px-2 py-1 text-center border-r border-[#D4D4D4]">
+                                    <input type="number" min="0" data-inv-key="logistica" class="inv-input w-14 text-center font-mono tabular-nums text-[#111111] bg-[#F4F4F4] border border-[#D4D4D4] focus:border-[#111111] focus:bg-white py-0.5 focus:outline-none" value="10">
+                                </td>
+                                <td rowspan="6" id="inv-not-total" class="px-3 py-2 text-center font-mono tabular-nums font-bold text-[#B45309] bg-[#FFFBEB] align-middle">17</td>
+                            </tr>
+                            <tr data-inv-row="prototipo">
+                                <td class="px-2 py-1 text-[#111111] border-r border-[#D4D4D4]">
+                                    <input type="text" data-inv-label-key="prototipo" class="inv-label-input w-full text-xs text-[#111111] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5" value="1ª Compra/Protótipo (Sala Logística Filial)">
+                                </td>
+                                <td class="px-2 py-1 text-center border-r border-[#D4D4D4]">
+                                    <input type="number" min="0" data-inv-key="prototipo" class="inv-input w-14 text-center font-mono tabular-nums text-[#111111] bg-[#F4F4F4] border border-[#D4D4D4] focus:border-[#111111] focus:bg-white py-0.5 focus:outline-none" value="1">
+                                </td>
+                            </tr>
+                            <tr data-inv-row="reposicao">
+                                <td class="px-2 py-1 text-[#111111] border-r border-[#D4D4D4]">
+                                    <input type="text" data-inv-label-key="reposicao" class="inv-label-input w-full text-xs text-[#111111] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5" value="Aguardando reposição (tela) (Sala Logística Filial)">
+                                </td>
+                                <td class="px-2 py-1 text-center border-r border-[#D4D4D4]">
+                                    <input type="number" min="0" data-inv-key="reposicao" class="inv-input w-14 text-center font-mono tabular-nums text-[#111111] bg-[#F4F4F4] border border-[#D4D4D4] focus:border-[#111111] focus:bg-white py-0.5 focus:outline-none" value="1">
+                                </td>
+                            </tr>
+                            <tr data-inv-row="producao">
+                                <td class="px-2 py-1 text-[#111111] border-r border-[#D4D4D4]">
+                                    <input type="text" data-inv-label-key="producao" class="inv-label-input w-full text-xs text-[#111111] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5" value="Em posse da Produção (Filial)">
+                                </td>
+                                <td class="px-2 py-1 text-center border-r border-[#D4D4D4]">
+                                    <input type="number" min="0" data-inv-key="producao" class="inv-input w-14 text-center font-mono tabular-nums text-[#111111] bg-[#F4F4F4] border border-[#D4D4D4] focus:border-[#111111] focus:bg-white py-0.5 focus:outline-none" value="1">
+                                </td>
+                            </tr>
+                            <tr data-inv-row="ti">
+                                <td class="px-2 py-1 text-[#111111] border-r border-[#D4D4D4]">
+                                    <input type="text" data-inv-label-key="ti" class="inv-label-input w-full text-xs text-[#111111] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5" value="Em posse do TI (Filial)">
+                                </td>
+                                <td class="px-2 py-1 text-center border-r border-[#D4D4D4]">
+                                    <input type="number" min="0" data-inv-key="ti" class="inv-input w-14 text-center font-mono tabular-nums text-[#111111] bg-[#F4F4F4] border border-[#D4D4D4] focus:border-[#111111] focus:bg-white py-0.5 focus:outline-none" value="3">
+                                </td>
+                            </tr>
+                            <tr data-inv-row="norplast">
+                                <td class="px-2 py-1 text-[#111111] border-r border-[#D4D4D4]">
+                                    <input type="text" data-inv-label-key="norplast" class="inv-label-input w-full text-xs text-[#111111] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5" value="Em posse da Norplast">
+                                </td>
+                                <td class="px-2 py-1 text-center border-r border-[#D4D4D4]">
+                                    <input type="number" min="0" data-inv-key="norplast" class="inv-input w-14 text-center font-mono tabular-nums text-[#111111] bg-[#F4F4F4] border border-[#D4D4D4] focus:border-[#111111] focus:bg-white py-0.5 focus:outline-none" value="1">
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="border-t-2 border-[#111111] bg-[#111111] text-white font-mono tabular-nums font-bold">
+                                <td colspan="2" class="px-4 py-2.5 text-right uppercase tracking-widest">TOTAL GERAL</td>
+                                <td id="inv-grand-total" class="px-3 py-2.5 text-center">65</td>
+                                <td id="inv-grand-pct" class="px-3 py-2.5 text-center text-[#7CE081]">73,8%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- RODAPE -->
+    <footer class="bg-white border-t border-[#111111] mt-6">
+        <div class="max-w-[1720px] mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#555555]">
+            <div>TUTIPLAST | PROJETO CAPPE | CONTROLE DOS TABLETS</div>
+            <div id="last-saved-info">PERSISTÊNCIA ATIVA EM LOCALSTORAGE</div>
+        </div>
+    </footer>
+
+    <!-- TOOLTIP TECNICO -->
+    <div id="custom-tooltip" class="fixed z-50 hidden opacity-0 pointer-events-none bg-[#111111] text-white border border-[#111111] px-3 py-2 text-xs max-w-[240px] shadow-lg">
+        <div class="flex items-center justify-between gap-3 border-b border-[#444444] pb-1 mb-1">
+            <span id="tt-code" class="font-mono font-bold text-sm"></span>
+            <span id="tt-area" class="font-mono text-[10px] uppercase tracking-wider text-[#D4D4D4]"></span>
+        </div>
+        <div id="tt-status" class="font-medium text-[11px]"></div>
+        <div id="tt-dual" class="hidden mt-1 font-mono text-[10px] font-bold text-[#FDE800]">2T · 2 CAV (2 TABLETS: RODANDO 2 CAVIDADES NO MOMENTO)</div>
+        <div id="tt-bancada" class="hidden mt-1 font-mono text-[10px] text-[#7CE081] font-bold"></div>
+        <div id="tt-note" class="hidden mt-1 text-[10px] text-[#D4D4D4] border-t border-[#444444] pt-1"></div>
+    </div>
+
+    <!-- DRAWER LATERAL DE EDICAO -->
+    <div id="edit-backdrop" class="fixed inset-0 bg-[#111111]/40 z-40 hidden opacity-0 transition-opacity duration-150"></div>
+    <aside id="edit-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white border-l border-[#111111] z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
+        <div class="px-5 py-4 bg-[#111111] text-white flex items-center justify-between border-b border-[#111111]">
+            <div>
+                <div id="drawer-area-label" class="font-mono text-[10px] uppercase tracking-widest text-[#D4D4D4]">ÁREA 04</div>
+                <h3 class="text-xl font-extrabold font-mono tracking-tight mt-0.5">
+                    INJETORA <span id="drawer-machine-code">1650/01</span>
+                </h3>
+            </div>
+            <button id="close-drawer-btn" class="p-2 border border-[#555555] text-white hover:bg-white hover:text-[#111111] transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <form id="edit-form" class="flex-1 overflow-y-auto p-5 space-y-5">
+            <!-- Previa da celula no mapa -->
+            <div class="p-5 border border-[#111111] bg-[#F4F4F4] flex items-center justify-between">
+                <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#555555]">PRÉVIA NO MAPA</span>
+                <div id="drawer-preview-box" class="relative w-[58px] h-[54px] flex flex-col items-center justify-center font-mono font-bold text-[11px] leading-tight border-[1.5px] border-[#111111]">
+                    <span id="drawer-preview-code">1650<br>/01</span>
+                    <span id="drawer-preview-dual" class="double-tag hidden">2T · 2 CAV</span>
+                    <span id="drawer-preview-bancada" class="bancada-badge hidden"></span>
+                </div>
+            </div>
+
+            <!-- Lista de Status -->
+            <div class="space-y-1.5">
+                <span class="block font-mono text-[11px] font-bold uppercase tracking-widest text-[#111111]">
+                    STATUS DO TABLET
+                </span>
+                <div id="drawer-status-list" class="space-y-1.5"></div>
+            </div>
+
+            <!-- Checkbox 2 tablets (2 cavidades) -->
+            <div class="p-3.5 border border-[#111111] bg-[#F4F4F4] flex items-center justify-between gap-3">
+                <div>
+                    <label for="drawer-dual-checkbox" class="text-xs font-bold uppercase tracking-wider text-[#111111] cursor-pointer block">
+                        2 TABLETS (2 CAVIDADES)
+                    </label>
+                    <p class="text-[11px] text-[#555555]">2 tablets: rodando 2 cavidades no momento (exibe tag 2T · 2 CAV)</p>
+                </div>
+                <input type="checkbox" id="drawer-dual-checkbox" class="w-5 h-5 accent-[#111111] cursor-pointer">
+            </div>
+
+            <!-- Campos de Nº da Bancada -->
+            <div class="p-3.5 border border-[#111111] bg-white space-y-3">
+                <div class="space-y-1.5">
+                    <label for="drawer-bancada" class="block font-mono text-[11px] font-bold uppercase tracking-widest text-[#111111]">
+                        Nº DA BANCADA
+                    </label>
+                    <input
+                        type="text"
+                        id="drawer-bancada"
+                        placeholder="Ex: B-01, 12, etc."
+                        class="w-full p-2.5 text-xs font-mono uppercase bg-[#F4F4F4] border border-[#111111] focus:outline-none focus:bg-white"
+                    >
+                </div>
+
+                <div id="drawer-bancada2-wrapper" class="space-y-1.5 hidden pt-2 border-t border-[#D4D4D4]">
+                    <label for="drawer-bancada2" class="block font-mono text-[11px] font-bold uppercase tracking-widest text-[#111111]">
+                        Nº DA BANCADA (2ª CAV.) <span class="text-[#666666] font-normal">(OPCIONAL)</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="drawer-bancada2"
+                        placeholder="Ex: B-02, 14, etc."
+                        class="w-full p-2.5 text-xs font-mono uppercase bg-[#F4F4F4] border border-[#111111] focus:outline-none focus:bg-white"
+                    >
+                </div>
+            </div>
+
+            <!-- Observacoes -->
+            <div class="space-y-1.5">
+                <label for="drawer-notes" class="block font-mono text-[11px] font-bold uppercase tracking-widest text-[#111111]">
+                    OBSERVAÇÕES
+                </label>
+                <textarea
+                    id="drawer-notes"
+                    rows="3"
+                    placeholder="Ex: Aguardando ponto de energia, enviado ao TI..."
+                    class="w-full p-3 text-xs font-mono bg-white border border-[#111111] focus:outline-none focus:bg-[#F4F4F4] resize-none"
+                ></textarea>
+            </div>
+        </form>
+
+        <div class="p-4 border-t border-[#111111] bg-[#F4F4F4] flex items-center justify-end gap-2">
+            <button type="button" id="cancel-drawer-btn" class="px-4 py-2 text-[11px] font-bold uppercase tracking-widest bg-white text-[#111111] border border-[#111111] hover:bg-[#E5E5E5] transition cursor-pointer">
+                CANCELAR
+            </button>
+            <button type="submit" form="edit-form" class="px-5 py-2 text-[11px] font-bold uppercase tracking-widest bg-[#111111] text-white border border-[#111111] hover:bg-[#2E9B33] hover:border-[#2E9B33] transition cursor-pointer">
+                SALVAR ALTERAÇÕES
+            </button>
+        </div>
+    </aside>
+
+    <!-- MODAL DE CONFIRMACAO (RESET) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#111111]/50 p-4">
+        <div class="bg-white border-2 border-[#111111] max-w-sm w-full p-5 space-y-4">
+            <div class="border-b border-[#D4D4D4] pb-2">
+                <h4 class="font-mono text-xs font-bold uppercase tracking-widest text-[#111111]">RESETAR DADOS</h4>
+            </div>
+            <p class="text-xs text-[#333333]">
+                Todas as alterações salvas localmente serão restauradas para o estado original de referência (22/12/2026).
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="confirm-cancel-btn" class="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-white border border-[#111111] hover:bg-[#F4F4F4] cursor-pointer">CANCELAR</button>
+                <button id="confirm-ok-btn" class="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-[#F50000] text-white border border-[#F50000] hover:bg-[#C80000] cursor-pointer">RESTAURAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICACAO -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden opacity-0 transition-opacity duration-150 bg-[#111111] text-white border border-[#111111] px-4 py-2.5 font-mono text-xs uppercase tracking-wider shadow-lg">
+        <span id="toast-message">ATUALIZADO</span>
+    </div>
+
+    <script>
+        /**
+         * Definicao exata dos 6 status conforme a imagem do PowerPoint
+         */
+        const STATUS_CONFIG = {
+            green: {
+                id: 'green',
+                label: 'Tablet instalado',
+                bg: '#2E9B33',
+                text: '#FFFFFF',
+                border: '#111111',
+                countsAsInstalled: true
+            },
+            blue: {
+                id: 'blue',
+                label: 'Tablet instalado sem tomada',
+                bg: '#79C7E3',
+                text: '#111111',
+                border: '#111111',
+                countsAsInstalled: true
+            },
+            orange: {
+                id: 'orange',
+                label: 'Sem tablet e sem tomada',
+                bg: '#E6672E',
+                text: '#111111',
+                border: '#111111',
+                countsAsInstalled: false
+            },
+            gray: {
+                id: 'gray',
+                label: 'Sem previsão de tablet a ser instalado',
+                bg: '#E0E0E0',
+                text: '#111111',
+                border: '#111111',
+                countsAsInstalled: false
+            },
+            yellow: {
+                id: 'yellow',
+                label: 'Recém retirado p/ conserto',
+                bg: '#FDE800',
+                text: '#111111',
+                border: '#111111',
+                countsAsInstalled: false
+            },
+            red: {
+                id: 'red',
+                label: 'Recém retirado',
+                bg: '#F50000',
+                text: '#FFFFFF',
+                border: '#111111',
+                countsAsInstalled: false
+            }
+        };
+
+        /**
+         * Valores padrao editaveis da tabela Inventario CAPPE
+         */
+        const DEFAULT_INV_COUNTS = {
+            matriz: 6,
+            logistica: 10,
+            prototipo: 1,
+            reposicao: 1,
+            producao: 1,
+            ti: 3,
+            norplast: 1
+        };
+
+        const DEFAULT_INV_LABELS = {
+            filial: 'Tablets Consertados em uso na Produção Filial',
+            matriz: 'Tablets Consertados em uso na Produção Matriz',
+            logistica: 'Aguardando Instalação (Sala Logística Filial)',
+            prototipo: '1ª Compra/Protótipo (Sala Logística Filial)',
+            reposicao: 'Aguardando reposição (tela) (Sala Logística Filial)',
+            producao: 'Em posse da Produção (Filial)',
+            ti: 'Em posse do TI (Filial)',
+            norplast: 'Em posse da Norplast'
+        };
+
+        /**
+         * 68 injetoras na ordem, area e status exatos da imagem enviada
+         */
+        const DEFAULT_MACHINES = [
+            // AREA 04 (Topo: 19 maquinas)
+            { code: '1650/01', area: '04', group: 'a04', status: 'green',  doubleTablet: true,  note: '*2 tablets' },
+            { code: '750/01',  area: '04', group: 'a04', status: 'green',  doubleTablet: true,  note: '*2 tablets' },
+            { code: '800/04',  area: '04', group: 'a04', status: 'orange', doubleTablet: false, note: '' },
+            { code: '320/01',  area: '04', group: 'a04', status: 'orange', doubleTablet: false, note: '' },
+            { code: '280/02',  area: '04', group: 'a04', status: 'orange', doubleTablet: false, note: '' },
+            { code: '280/01',  area: '04', group: 'a04', status: 'green',  doubleTablet: false, note: '' },
+            { code: '120/08',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+            { code: '160/05',  area: '04', group: 'a04', status: 'green',  doubleTablet: false, note: '' },
+            { code: '160/06',  area: '04', group: 'a04', status: 'green',  doubleTablet: false, note: '' },
+            { code: '160/07',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+            { code: '160/08',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+            { code: '160/09',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+            { code: '200/01',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+            { code: '250/01',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+            { code: '380/05',  area: '04', group: 'a04', status: 'green',  doubleTablet: false, note: '' },
+            { code: '380/02',  area: '04', group: 'a04', status: 'green',  doubleTablet: false, note: '' },
+            { code: '470/02',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+            { code: '470/03',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+            { code: '470/01',  area: '04', group: 'a04', status: 'gray',   doubleTablet: false, note: '' },
+
+            // AREA 03 (Meio: 6 esquerda + 11 direita = 17 maquinas)
+            { code: '750/02',  area: '03', group: 'a03L', status: 'orange', doubleTablet: false, note: '' },
+            { code: '1080/01', area: '03', group: 'a03L', status: 'yellow', doubleTablet: false, note: '' },
+            { code: '1400/01', area: '03', group: 'a03L', status: 'red',    doubleTablet: false, note: '' },
+            { code: '1050/04', area: '03', group: 'a03L', status: 'orange', doubleTablet: false, note: '' },
+            { code: '1050/06', area: '03', group: 'a03L', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '1300/01', area: '03', group: 'a03L', status: 'green',  doubleTablet: false, note: '' },
+
+            { code: '1050/05', area: '03', group: 'a03R', status: 'green',  doubleTablet: true,  note: '*2 tablets' },
+            { code: '1000/01', area: '03', group: 'a03R', status: 'green',  doubleTablet: false, note: '' },
+            { code: '800/01',  area: '03', group: 'a03R', status: 'green',  doubleTablet: false, note: '' },
+            { code: '650/01',  area: '03', group: 'a03R', status: 'yellow', doubleTablet: false, note: '' },
+            { code: '1050/03', area: '03', group: 'a03R', status: 'green',  doubleTablet: false, note: '' },
+            { code: '1400/02', area: '03', group: 'a03R', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '1050/02', area: '03', group: 'a03R', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '650/05',  area: '03', group: 'a03R', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '560/01',  area: '03', group: 'a03R', status: 'orange', doubleTablet: false, note: '' },
+            { code: '360/01',  area: '03', group: 'a03R', status: 'green',  doubleTablet: false, note: '' },
+            { code: '470/07',  area: '03', group: 'a03R', status: 'green',  doubleTablet: false, note: '' },
+
+            // AREA 01 (Inferior Esquerda: 7 em cima + 5 embaixo = 12 maquinas)
+            { code: '668/01',  area: '01', group: 'a01R1', status: 'green',  doubleTablet: false, note: '' },
+            { code: '550/03',  area: '01', group: 'a01R1', status: 'green',  doubleTablet: false, note: '' },
+            { code: '550/02',  area: '01', group: 'a01R1', status: 'green',  doubleTablet: false, note: '' },
+            { code: '650/04',  area: '01', group: 'a01R1', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '700/04',  area: '01', group: 'a01R1', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '1000/02', area: '01', group: 'a01R1', status: 'green',  doubleTablet: false, note: '' },
+            { code: '800/02',  area: '01', group: 'a01R1', status: 'green',  doubleTablet: false, note: '' },
+
+            { code: '408/02',  area: '01', group: 'a01R2', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '408/01',  area: '01', group: 'a01R2', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '488/01',  area: '01', group: 'a01R2', status: 'orange', doubleTablet: false, note: '' },
+            { code: '480/01',  area: '01', group: 'a01R2', status: 'green',  doubleTablet: false, note: '' },
+            { code: '450/02',  area: '01', group: 'a01R2', status: 'green',  doubleTablet: false, note: '' },
+
+            // AREA 02 (Inferior Direita: 11 em cima + 4 nas colunas 2..5 = 15 maquinas)
+            { code: '700/02',  area: '02', group: 'a02R1', status: 'orange', doubleTablet: false, note: '' },
+            { code: '470/06',  area: '02', group: 'a02R1', status: 'orange', doubleTablet: false, note: '' },
+            { code: '700/03',  area: '02', group: 'a02R1', status: 'orange', doubleTablet: false, note: '' },
+            { code: '650/02',  area: '02', group: 'a02R1', status: 'orange', doubleTablet: false, note: '' },
+            { code: '1200/01', area: '02', group: 'a02R1', status: 'green',  doubleTablet: false, note: '' },
+            { code: '470/04',  area: '02', group: 'a02R1', status: 'orange', doubleTablet: false, note: '' },
+            { code: '470/05',  area: '02', group: 'a02R1', status: 'green',  doubleTablet: false, note: '' },
+            { code: '380/01',  area: '02', group: 'a02R1', status: 'green',  doubleTablet: true,  note: '*2 tablets' },
+            { code: '450/01',  area: '02', group: 'a02R1', status: 'green',  doubleTablet: false, note: '' },
+            { code: '700/01',  area: '02', group: 'a02R1', status: 'orange', doubleTablet: false, note: '' },
+            { code: '470/09',  area: '02', group: 'a02R1', status: 'green',  doubleTablet: false, note: '' },
+
+            { code: '470/10',  area: '02', group: 'a02R2', status: 'orange', doubleTablet: false, note: '' },
+            { code: '380/03',  area: '02', group: 'a02R2', status: 'orange', doubleTablet: false, note: '' },
+            { code: '380/04',  area: '02', group: 'a02R2', status: 'orange', doubleTablet: false, note: '' },
+            { code: '470/08',  area: '02', group: 'a02R2', status: 'yellow', doubleTablet: false, note: '' },
+
+            // AREA 05 (Inferior Direita abaixo das ultimas 5 da Area 02: 5 maquinas)
+            { code: '1100/03', area: '05', group: 'a05', status: 'yellow', doubleTablet: false, note: '' },
+            { code: '1080/02', area: '05', group: 'a05', status: 'green',  doubleTablet: false, note: '' },
+            { code: '1080/03', area: '05', group: 'a05', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '750/03',  area: '05', group: 'a05', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '650/06',  area: '05', group: 'a05', status: 'blue',   doubleTablet: false, note: '' }
+        ];
+
+        const STORAGE_KEY = 'tutiplast_cappe_exact_floorplan_v3';
+
+        let machines = [];
+        let inventoryCounts = { ...DEFAULT_INV_COUNTS };
+        let inventoryLabels = { ...DEFAULT_INV_LABELS };
+        let inventoryBaseDate = 'BASE: 22/12/2026';
+        let showHiddenInvRows = false;
+        let activeFilter = null;
+        let searchQuery = '';
+        let showBancada = true;
+        let editingCode = null;
+        let selectedDrawerStatus = null;
+        let toastTimer = null;
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        machines = parsed.map(m => ({ ...m, bancada: m.bancada || '', bancada2: m.bancada2 || '' }));
+                        return;
+                    }
+                    if (parsed && Array.isArray(parsed.machines) && parsed.machines.length === DEFAULT_MACHINES.length) {
+                        machines = parsed.machines.map(m => ({ ...m, bancada: m.bancada || '', bancada2: m.bancada2 || '' }));
+                        inventoryCounts = { ...DEFAULT_INV_COUNTS, ...(parsed.inventoryCounts || {}) };
+                        inventoryLabels = { ...DEFAULT_INV_LABELS, ...(parsed.inventoryLabels || {}) };
+                        inventoryBaseDate = parsed.inventoryBaseDate || 'BASE: 22/12/2026';
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Falha ao ler localStorage:', err);
+            }
+            machines = JSON.parse(JSON.stringify(DEFAULT_MACHINES)).map(m => ({
+                ...m,
+                bancada: '',
+                bancada2: ''
+            }));
+            inventoryCounts = { ...DEFAULT_INV_COUNTS };
+            inventoryLabels = { ...DEFAULT_INV_LABELS };
+            inventoryBaseDate = 'BASE: 22/12/2026';
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    machines,
+                    inventoryCounts,
+                    inventoryLabels,
+                    inventoryBaseDate
+                }));
+                const now = new Date();
+                const infoEl = document.getElementById('last-saved-info');
+                if (infoEl) {
+                    infoEl.textContent =
+                        `ÚLTIMO SALVAMENTO: ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+                }
+            } catch (err) {
+                console.warn('Falha ao salvar no localStorage:', err);
+            }
+        }
+
+        function formatPct(num) {
+            return num.toFixed(1).replace('.', ',') + '%';
+        }
+
+        function formatCodeTwoLines(code) {
+            const parts = code.split('/');
+            return parts.length === 2 ? `${parts[0]}<br>/${parts[1]}` : code;
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            el.classList.remove('hidden');
+            requestAnimationFrame(() => el.classList.remove('opacity-0'));
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0');
+                setTimeout(() => el.classList.add('hidden'), 180);
+            }, 2200);
+        }
+
+        /**
+         * Oculta linhas em branco da tabela Inventario CAPPE e ajusta o rowSpan com seguranca
+         */
+        function syncInventoryRowsVisibility() {
+            const instKeys = ['filial', 'matriz'];
+            const notKeys = ['logistica', 'prototipo', 'reposicao', 'producao', 'ti', 'norplast'];
+            let hiddenCount = 0;
+
+            const updateGroup = (keys, statusCellId, totalCellId) => {
+                const visibleRows = [];
+                keys.forEach(key => {
+                    const label = String(inventoryLabels[key] ?? DEFAULT_INV_LABELS[key] ?? '').trim();
+                    const isBlank = label === '';
+                    if (isBlank) hiddenCount++;
+                    const row = document.querySelector(`tr[data-inv-row="${key}"]`);
+                    if (row) {
+                        const shouldHide = isBlank && !showHiddenInvRows;
+                        row.classList.toggle('hidden', shouldHide);
+                        if (!shouldHide) visibleRows.push(row);
+                    }
+                });
+
+                const statusCell = document.getElementById(statusCellId);
+                const totalCell = document.getElementById(totalCellId);
+                if (statusCell && totalCell) {
+                    if (visibleRows.length > 0) {
+                        const firstRow = visibleRows[0];
+                        if (statusCell.parentElement !== firstRow) {
+                            firstRow.insertBefore(statusCell, firstRow.firstElementChild);
+                        }
+                        if (totalCell.parentElement !== firstRow) {
+                            firstRow.appendChild(totalCell);
+                        }
+                        statusCell.rowSpan = visibleRows.length;
+                        totalCell.rowSpan = visibleRows.length;
+                        statusCell.classList.remove('hidden');
+                        totalCell.classList.remove('hidden');
+                    } else {
+                        statusCell.classList.add('hidden');
+                        totalCell.classList.add('hidden');
+                    }
+                }
+            };
+
+            updateGroup(instKeys, 'inv-status-inst', 'inv-inst-total');
+            updateGroup(notKeys, 'inv-status-not', 'inv-not-total');
+
+            const restoreBtn = document.getElementById('restore-hidden-rows-btn');
+            if (restoreBtn) {
+                restoreBtn.classList.toggle('hidden', hiddenCount === 0);
+                restoreBtn.textContent = showHiddenInvRows
+                    ? '− OCULTAR EM BRANCO'
+                    : `+ MOSTRAR OCULTAS (${hiddenCount})`;
+            }
+        }
+
+        /**
+         * Atualiza KPIs, tabela por area (contando 2 tablets em 2T · 2 CAV) e inventario CAPPE
+         */
+        function updateMetrics() {
+            const totalMachines = machines.length;
+            const installedMachinesCount = machines.filter(m => STATUS_CONFIG[m.status].countsAsInstalled).length;
+            const installedTabletsTotal = machines.reduce((acc, m) => {
+                if (!STATUS_CONFIG[m.status].countsAsInstalled) return acc;
+                return acc + (m.doubleTablet ? 2 : 1);
+            }, 0);
+            const greenCount = machines.filter(m => m.status === 'green').length;
+            const blueCount = machines.filter(m => m.status === 'blue').length;
+            const doubleCount = machines.filter(m => m.doubleTablet).length;
+
+            const pctMap = totalMachines > 0 ? (installedTabletsTotal / totalMachines) * 100 : 0;
+
+            const matrizQty = Number(inventoryCounts.matriz) || 0;
+            const notInstalledTotal = (Number(inventoryCounts.logistica) || 0)
+                + (Number(inventoryCounts.prototipo) || 0)
+                + (Number(inventoryCounts.reposicao) || 0)
+                + (Number(inventoryCounts.producao) || 0)
+                + (Number(inventoryCounts.ti) || 0)
+                + (Number(inventoryCounts.norplast) || 0);
+
+            const totalInstalledInv = installedTabletsTotal + matrizQty;
+            const totalInventory = totalInstalledInv + notInstalledTotal;
+            const pctInventory = totalInventory > 0 ? (totalInstalledInv / totalInventory) * 100 : 0;
+
+            document.getElementById('kpi-total-machines').textContent = totalMachines;
+            document.getElementById('kpi-installed-map').textContent = installedTabletsTotal;
+            document.getElementById('kpi-installed-units').textContent = `(${installedMachinesCount} MÁQ.)`;
+            document.getElementById('kpi-installed-breakdown').textContent = `VERDE: ${greenCount} | AZUL: ${blueCount}`;
+            document.getElementById('kpi-coverage-pct').textContent = formatPct(pctMap);
+            document.getElementById('kpi-inv-pct-badge').textContent = formatPct(pctInventory);
+            document.getElementById('kpi-inv-summary-line').textContent = `INVENTÁRIO TOTAL: ${totalInventory} TABLETS (${totalInstalledInv} INST.)`;
+            document.getElementById('kpi-double-count').textContent = String(doubleCount).padStart(2, '0');
+
+            // Tabela Inventario
+            document.getElementById('inv-filial').textContent = installedTabletsTotal;
+            document.getElementById('inv-inst-total').textContent = totalInstalledInv;
+            document.getElementById('inv-not-total').textContent = notInstalledTotal;
+            document.getElementById('inv-grand-total').textContent = totalInventory;
+            document.getElementById('inv-grand-pct').textContent = formatPct(pctInventory);
+
+            const baseDateInput = document.getElementById('inv-base-date');
+            if (baseDateInput && document.activeElement !== baseDateInput) {
+                baseDateInput.value = inventoryBaseDate;
+            }
+            const headerDateEl = document.getElementById('header-base-date');
+            if (headerDateEl) {
+                headerDateEl.textContent = `TUTIPLAST - DATA ${inventoryBaseDate}`;
+            }
+
+            document.querySelectorAll('.inv-input').forEach(inp => {
+                const key = inp.dataset.invKey;
+                if (key && document.activeElement !== inp) {
+                    inp.value = inventoryCounts[key] ?? 0;
+                }
+            });
+            document.querySelectorAll('.inv-label-input').forEach(inp => {
+                const key = inp.dataset.invLabelKey;
+                if (key && document.activeElement !== inp) {
+                    inp.value = inventoryLabels[key] ?? DEFAULT_INV_LABELS[key] ?? '';
+                }
+            });
+
+            // Tabela Resumo por Area
+            const areas = ['01', '02', '03', '04', '05'];
+            const tbody = document.getElementById('area-summary-tbody');
+            tbody.innerHTML = '';
+
+            areas.forEach(areaId => {
+                const list = machines.filter(m => m.area === areaId);
+                const inst = list.reduce((acc, m) => {
+                    if (!STATUS_CONFIG[m.status].countsAsInstalled) return acc;
+                    return acc + (m.doubleTablet ? 2 : 1);
+                }, 0);
+                const pct = list.length ? (inst / list.length) * 100 : 0;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-[#F4F4F4] transition';
+                tr.innerHTML = `
+                    <td class="px-4 py-2 font-bold text-[#111111]">ÁREA ${areaId}</td>
+                    <td class="px-3 py-2 text-center font-medium text-[#111111]">${String(list.length).padStart(2, '0')}</td>
+                    <td class="px-3 py-2 text-center font-bold text-[#2E9B33]">${String(inst).padStart(2, '0')}</td>
+                    <td class="px-4 py-2 text-right font-semibold text-[#555555]">${formatPct(pct)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('tbl-area-total-inj').textContent = totalMachines;
+            document.getElementById('tbl-area-total-tab').textContent = installedTabletsTotal;
+            document.getElementById('tbl-area-total-pct').textContent = formatPct(pctMap);
+
+            syncInventoryRowsVisibility();
+        }
+
+        /**
+         * Legenda clicavel que filtra o mapa
+         */
+        function renderLegend() {
+            const bar = document.getElementById('legend-bar');
+            bar.innerHTML = '';
+
+            Object.values(STATUS_CONFIG).forEach(st => {
+                const count = machines.filter(m => m.status === st.id).length;
+                const isActive = activeFilter === st.id;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide border transition cursor-pointer ${
+                    isActive
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-white text-[#111111] border-[#D4D4D4] hover:border-[#111111]'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-3.5 h-3.5 inline-block border border-[#111111] shrink-0" style="background-color:${st.bg};"></span>
+                    <span>${st.label}</span>
+                    <span class="font-mono tabular-nums font-bold">(${count})</span>
+                `;
+                btn.addEventListener('click', () => {
+                    activeFilter = activeFilter === st.id ? null : st.id;
+                    document.getElementById('clear-filter-btn').classList.toggle('hidden', !activeFilter);
+                    renderLegend();
+                    renderFloorplan();
+                });
+                bar.appendChild(btn);
+            });
+
+            // Tag indicativa 2T · 2 CAV (2 tablets: rodando 2 cavidades no momento)
+            const doubleCount = machines.filter(m => m.doubleTablet).length;
+            const doubleBadge = document.createElement('div');
+            doubleBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide border border-[#111111] bg-[#F4F4F4] text-[#111111]';
+            doubleBadge.innerHTML = `
+                <span class="bg-[#FDE800] text-[#111111] border border-[#111111] font-mono text-[9px] font-extrabold px-1.5 py-0.5">2T · 2 CAV</span>
+                <span>2 tablets = rodando 2 cavidades no momento</span>
+                <span class="font-mono tabular-nums font-bold">(${doubleCount})</span>
+            `;
+            bar.appendChild(doubleBadge);
+        }
+
+        function getBancadaLabel(machine) {
+            const b1 = (machine.bancada || '').trim();
+            const b2 = machine.doubleTablet ? (machine.bancada2 || '').trim() : '';
+            if (b1 && b2) return `${b1}/${b2}`;
+            if (b1) return b1;
+            if (b2) return b2;
+            return '';
+        }
+
+        function createMachineElement(machine) {
+            const st = STATUS_CONFIG[machine.status];
+            const normalizedQuery = searchQuery.trim().toLowerCase();
+            const dimmed = activeFilter && machine.status !== activeFilter;
+            const b1 = (machine.bancada || '').toLowerCase();
+            const b2 = (machine.bancada2 || '').toLowerCase();
+            const matched = normalizedQuery && (
+                machine.code.toLowerCase().includes(normalizedQuery) ||
+                (b1 && b1.includes(normalizedQuery)) ||
+                (b2 && b2.includes(normalizedQuery))
+            );
+            const bancadaLabel = getBancadaLabel(machine);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `machine-node ${dimmed ? 'machine-dimmed' : ''} ${matched ? 'search-match' : ''}`;
+            btn.style.backgroundColor = st.bg;
+            btn.style.color = st.text;
+            btn.style.borderColor = st.border;
+
+            btn.innerHTML = `
+                ${machine.doubleTablet ? `<span class="double-tag" title="2 tablets: rodando 2 cavidades no momento">2T · 2 CAV</span>` : ''}
+                <span class="${showBancada && bancadaLabel ? '-translate-y-1.5' : ''}">${formatCodeTwoLines(machine.code)}</span>
+                ${showBancada && bancadaLabel ? `<span class="bancada-badge" title="Bancada: ${bancadaLabel}">${bancadaLabel}</span>` : ''}
+                ${machine.note && machine.note !== '*2 tablets' ? `<span class="absolute top-1 right-1 w-1.5 h-1.5 bg-[#111111]"></span>` : ''}
+            `;
+
+            btn.addEventListener('click', () => openDrawer(machine.code));
+            btn.addEventListener('mouseenter', e => showTooltip(e, machine));
+            btn.addEventListener('mousemove', moveTooltip);
+            btn.addEventListener('mouseleave', hideTooltip);
+
+            return btn;
+        }
+
+        function renderFloorplan() {
+            const groups = {
+                a04:   document.getElementById('area-04-container'),
+                a03L:  document.getElementById('area-03-left'),
+                a03R:  document.getElementById('area-03-right'),
+                a01R1: document.getElementById('area-01-row1'),
+                a01R2: document.getElementById('area-01-row2'),
+                a02R1: document.getElementById('area-02-row1'),
+                a02R2: document.getElementById('area-02-row2'),
+                a05:   document.getElementById('area-05-container')
+            };
+
+            Object.values(groups).forEach(el => {
+                if (el) el.innerHTML = '';
+            });
+
+            machines.forEach(machine => {
+                const target = groups[machine.group];
+                if (target) {
+                    target.appendChild(createMachineElement(machine));
+                }
+            });
+        }
+
+        const tooltipEl = document.getElementById('custom-tooltip');
+
+        function showTooltip(e, machine) {
+            const st = STATUS_CONFIG[machine.status];
+            document.getElementById('tt-code').textContent = machine.code;
+            document.getElementById('tt-area').textContent = `ÁREA ${machine.area}`;
+            document.getElementById('tt-status').textContent = st.label;
+            document.getElementById('tt-dual').classList.toggle('hidden', !machine.doubleTablet);
+
+            const bancadaEl = document.getElementById('tt-bancada');
+            const b1 = (machine.bancada || '').trim();
+            const b2 = machine.doubleTablet ? (machine.bancada2 || '').trim() : '';
+            if (b1 || b2) {
+                const parts = [];
+                if (b1) parts.push(`BANCADA: ${b1}`);
+                if (b2) parts.push(`2ª CAV: ${b2}`);
+                bancadaEl.textContent = parts.join(' | ');
+                bancadaEl.classList.remove('hidden');
+            } else {
+                bancadaEl.classList.add('hidden');
+            }
+
+            const noteEl = document.getElementById('tt-note');
+            if (machine.note && machine.note.trim() !== '') {
+                noteEl.textContent = machine.note;
+                noteEl.classList.remove('hidden');
+            } else {
+                noteEl.classList.add('hidden');
+            }
+
+            tooltipEl.classList.remove('hidden');
+            moveTooltip(e);
+            requestAnimationFrame(() => tooltipEl.classList.remove('opacity-0'));
+        }
+
+        function moveTooltip(e) {
+            let x = e.clientX + 14;
+            let y = e.clientY + 14;
+            if (x + 250 > window.innerWidth) x = e.clientX - 250;
+            if (y + 120 > window.innerHeight) y = e.clientY - 120;
+            tooltipEl.style.left = `${x}px`;
+            tooltipEl.style.top = `${y}px`;
+        }
+
+        function hideTooltip() {
+            tooltipEl.classList.add('opacity-0');
+            tooltipEl.classList.add('hidden');
+        }
+
+        const backdrop = document.getElementById('edit-backdrop');
+        const drawer = document.getElementById('edit-drawer');
+        const dualCheckbox = document.getElementById('drawer-dual-checkbox');
+        const bancadaInput = document.getElementById('drawer-bancada');
+        const bancada2Input = document.getElementById('drawer-bancada2');
+        const bancada2Wrapper = document.getElementById('drawer-bancada2-wrapper');
+        const notesInput = document.getElementById('drawer-notes');
+
+        function updateDrawerPreview() {
+            const box = document.getElementById('drawer-preview-box');
+            const st = STATUS_CONFIG[selectedDrawerStatus];
+            box.style.backgroundColor = st.bg;
+            box.style.color = st.text;
+            box.style.borderColor = st.border;
+
+            const isDual = dualCheckbox.checked;
+            document.getElementById('drawer-preview-dual').classList.toggle('hidden', !isDual);
+            bancada2Wrapper.classList.toggle('hidden', !isDual);
+
+            const b1 = bancadaInput.value.trim().toUpperCase();
+            const b2 = isDual ? bancada2Input.value.trim().toUpperCase() : '';
+            const previewLabel = b1 && b2 ? `${b1}/${b2}` : (b1 || b2);
+            const previewBadge = document.getElementById('drawer-preview-bancada');
+            const previewCode = document.getElementById('drawer-preview-code');
+
+            if (previewLabel) {
+                previewBadge.textContent = previewLabel;
+                previewBadge.classList.remove('hidden');
+                previewCode.classList.add('-translate-y-1.5');
+            } else {
+                previewBadge.classList.add('hidden');
+                previewCode.classList.remove('-translate-y-1.5');
+            }
+        }
+
+        function renderDrawerStatusList() {
+            const list = document.getElementById('drawer-status-list');
+            list.innerHTML = '';
+
+            Object.values(STATUS_CONFIG).forEach(st => {
+                const isSelected = selectedDrawerStatus === st.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full flex items-center gap-3 px-3 py-2.5 border text-left transition cursor-pointer ${
+                    isSelected
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-white text-[#111111] border-[#D4D4D4] hover:border-[#111111]'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-4 h-4 shrink-0 inline-block border border-[#111111]" style="background-color:${st.bg};"></span>
+                    <span class="text-xs font-semibold flex-1 uppercase tracking-wide">${st.label}</span>
+                    ${isSelected ? '<span class="font-mono text-[10px] font-bold">ATIVO</span>' : ''}
+                `;
+
+                btn.addEventListener('click', () => {
+                    selectedDrawerStatus = st.id;
+                    renderDrawerStatusList();
+                    updateDrawerPreview();
+                });
+
+                list.appendChild(btn);
+            });
+        }
+
+        function openDrawer(code) {
+            const machine = machines.find(m => m.code === code);
+            if (!machine) return;
+
+            editingCode = code;
+            selectedDrawerStatus = machine.status;
+
+            document.getElementById('drawer-area-label').textContent = `ÁREA ${machine.area}`;
+            document.getElementById('drawer-machine-code').textContent = machine.code;
+            document.getElementById('drawer-preview-code').innerHTML = formatCodeTwoLines(machine.code);
+            dualCheckbox.checked = Boolean(machine.doubleTablet);
+            bancadaInput.value = machine.bancada || '';
+            bancada2Input.value = machine.bancada2 || '';
+            notesInput.value = machine.note || '';
+
+            renderDrawerStatusList();
+            updateDrawerPreview();
+
+            backdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                drawer.classList.remove('translate-x-full');
+            });
+        }
+
+        function closeDrawer() {
+            backdrop.classList.add('opacity-0');
+            drawer.classList.add('translate-x-full');
+            setTimeout(() => backdrop.classList.add('hidden'), 180);
+            editingCode = null;
+        }
+
+        dualCheckbox.addEventListener('change', updateDrawerPreview);
+        bancadaInput.addEventListener('input', updateDrawerPreview);
+        bancada2Input.addEventListener('input', updateDrawerPreview);
+        document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+        document.getElementById('cancel-drawer-btn').addEventListener('click', closeDrawer);
+        backdrop.addEventListener('click', closeDrawer);
+
+        document.getElementById('edit-form').addEventListener('submit', e => {
+            e.preventDefault();
+            if (!editingCode) return;
+
+            const machine = machines.find(m => m.code === editingCode);
+            if (!machine) return;
+
+            machine.status = selectedDrawerStatus;
+            machine.doubleTablet = dualCheckbox.checked;
+            machine.bancada = bancadaInput.value.trim().toUpperCase();
+            machine.bancada2 = machine.doubleTablet ? bancada2Input.value.trim().toUpperCase() : '';
+            machine.note = notesInput.value.trim();
+
+            saveData();
+            updateMetrics();
+            renderLegend();
+            renderFloorplan();
+            closeDrawer();
+            showToast(`INJETORA ${machine.code} ATUALIZADA`);
+        });
+
+        const toggleBancadaBtn = document.getElementById('toggle-bancada-btn');
+        const toggleBancadaLabel = document.getElementById('toggle-bancada-label');
+
+        function updateBancadaToggleUI() {
+            if (showBancada) {
+                toggleBancadaLabel.textContent = 'OCULTAR BANCADA';
+                toggleBancadaBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest border border-white bg-[#FDE800] text-[#111111] hover:bg-white transition cursor-pointer';
+            } else {
+                toggleBancadaLabel.textContent = 'EXIBIR BANCADA';
+                toggleBancadaBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest border border-[#666666] bg-transparent text-white hover:border-white transition cursor-pointer';
+            }
+        }
+
+        toggleBancadaBtn.addEventListener('click', () => {
+            showBancada = !showBancada;
+            updateBancadaToggleUI();
+            renderFloorplan();
+            showToast(showBancada ? 'Nº DA BANCADA VISÍVEL' : 'Nº DA BANCADA OCULTO');
+        });
+
+        const searchInput = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+
+        searchInput.addEventListener('input', e => {
+            searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', !searchQuery);
+            renderFloorplan();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            renderFloorplan();
+        });
+
+        document.getElementById('clear-filter-btn').addEventListener('click', () => {
+            activeFilter = null;
+            document.getElementById('clear-filter-btn').classList.add('hidden');
+            renderLegend();
+            renderFloorplan();
+        });
+
+        // Eventos editaveis do Inventario CAPPE
+        document.getElementById('inv-base-date').addEventListener('input', e => {
+            inventoryBaseDate = e.target.value;
+            const headerDateEl = document.getElementById('header-base-date');
+            if (headerDateEl) {
+                headerDateEl.textContent = `TUTIPLAST - DATA ${inventoryBaseDate}`;
+            }
+            saveData();
+        });
+
+        document.querySelectorAll('.inv-input').forEach(inp => {
+            inp.addEventListener('input', e => {
+                const key = e.target.dataset.invKey;
+                inventoryCounts[key] = Math.max(0, parseInt(e.target.value, 10) || 0);
+                saveData();
+                updateMetrics();
+            });
+        });
+
+        document.querySelectorAll('.inv-label-input').forEach(inp => {
+            inp.addEventListener('input', e => {
+                const key = e.target.dataset.invLabelKey;
+                inventoryLabels[key] = e.target.value;
+                saveData();
+            });
+            inp.addEventListener('blur', () => syncInventoryRowsVisibility());
+        });
+
+        document.getElementById('restore-hidden-rows-btn')?.addEventListener('click', () => {
+            showHiddenInvRows = !showHiddenInvRows;
+            syncInventoryRowsVisibility();
+        });
+
+        document.getElementById('export-csv-btn').addEventListener('click', () => {
+            const headers = ['Codigo', 'Area', 'Status', 'Double_Tablet', 'Bancada', 'Bancada_2', 'Observacoes'];
+            const rows = machines.map(m => [
+                m.code,
+                `Area ${m.area}`,
+                STATUS_CONFIG[m.status].label,
+                m.doubleTablet ? 'Sim' : 'Nao',
+                `"${(m.bancada || '').replace(/"/g, '""')}"`,
+                `"${(m.doubleTablet ? (m.bancada2 || '') : '').replace(/"/g, '""')}"`,
+                `"${(m.note || '').replace(/"/g, '""')}"`
+            ]);
+            const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'controle_tablets_cappe_22-12-2026.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('CSV EXPORTADO');
+        });
+
+        document.getElementById('print-pdf-btn').addEventListener('click', () => {
+            window.print();
+        });
+
+        const confirmModal = document.getElementById('confirm-modal');
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        });
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+        });
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            machines = JSON.parse(JSON.stringify(DEFAULT_MACHINES)).map(m => ({
+                ...m,
+                bancada: '',
+                bancada2: ''
+            }));
+            inventoryCounts = { ...DEFAULT_INV_COUNTS };
+            inventoryLabels = { ...DEFAULT_INV_LABELS };
+            inventoryBaseDate = 'BASE: 22/12/2026';
+            showHiddenInvRows = false;
+            activeFilter = null;
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            document.getElementById('clear-filter-btn').classList.add('hidden');
+            saveData();
+            updateMetrics();
+            renderLegend();
+            renderFloorplan();
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+            showToast('DADOS RESTAURADOS PARA 22/12/2026');
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateBancadaToggleUI();
+            updateMetrics();
+            renderLegend();
+            renderFloorplan();
+        });
+    </script>
+</body>
+</html>
