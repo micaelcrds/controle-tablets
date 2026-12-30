@@ -175,22 +175,40 @@
             background: #111111;
         }
 
-        /* Regras de impressao / exportacao para PDF (paisagem) */
+        /* Regras de impressao / exportacao para PDF (1 unica pagina A4 paisagem) */
         @media print {
             @page {
                 size: A4 landscape;
-                margin: 8mm;
+                margin: 4mm;
             }
             * {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
-            body {
+            html, body {
                 background-color: #FFFFFF !important;
+                width: 100% !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
             }
             header {
                 position: static !important;
-                border-bottom: 2px solid #111111 !important;
+                border-bottom: 1.5px solid #111111 !important;
+            }
+            header > div {
+                padding: 4px 8px !important;
+            }
+            header img {
+                height: 24px !important;
+            }
+            header h1 {
+                font-size: 11px !important;
+            }
+            header p {
+                font-size: 8px !important;
+                margin-top: 1px !important;
             }
             .no-print,
             #search-input,
@@ -211,27 +229,88 @@
             }
             main {
                 max-width: 100% !important;
-                padding: 8px 0 0 0 !important;
+                padding: 4px 0 0 0 !important;
+                margin: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 4px !important;
             }
+            /* Compacta KPIs para 4 colunas fixas em uma linha baixa */
+            section[aria-label="Indicadores Principais"] {
+                display: grid !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            }
+            section[aria-label="Indicadores Principais"] > div {
+                padding: 4px 8px !important;
+            }
+            section[aria-label="Indicadores Principais"] .text-4xl {
+                font-size: 18px !important;
+                line-height: 1.1 !important;
+            }
+            section[aria-label="Indicadores Principais"] .mt-2\.5,
+            section[aria-label="Indicadores Principais"] .mt-2 {
+                margin-top: 2px !important;
+                padding-top: 2px !important;
+            }
+            /* Compacta Legenda */
+            #legend-bar {
+                padding: 3px 6px !important;
+                gap: 4px !important;
+            }
+            #legend-bar button,
+            #legend-bar > div {
+                padding: 2px 5px !important;
+                font-size: 7.5px !important;
+            }
+            /* Compacta cabecalhos das secoes */
+            main section > div:first-child {
+                padding: 2px 8px !important;
+            }
+            main section > div:first-child span,
+            main section > div:first-child h2 {
+                font-size: 8.5px !important;
+            }
+            /* Reduz a planta baixa proporcionalmente para caber na largura e altura */
             .blueprint-grid {
-                overflow: visible !important;
-                padding: 8px !important;
+                overflow: hidden !important;
+                padding: 4px 6px !important;
+                height: 230px !important;
             }
             .blueprint-grid > div {
-                min-width: 0 !important;
-                transform: scale(0.76);
-                transform-origin: top left;
-                width: 131%;
+                min-width: 1260px !important;
+                transform: scale(0.58) !important;
+                transform-origin: top left !important;
+                padding-top: 4px !important;
+                padding-bottom: 0 !important;
+                gap: 14px !important;
+            }
+            /* Coloca Resumo por Area e Inventario CAPPE lado a lado e compactos */
+            main > section:last-of-type {
+                display: grid !important;
+                grid-template-columns: 5fr 7fr !important;
+                gap: 6px !important;
+                align-items: start !important;
+            }
+            main > section:last-of-type table {
+                font-size: 8px !important;
+            }
+            main > section:last-of-type th,
+            main > section:last-of-type td {
+                padding: 2px 6px !important;
+                line-height: 1.15 !important;
             }
             .inv-input,
             .inv-label-input,
             #inv-base-date {
                 border-color: transparent !important;
                 background: transparent !important;
+                font-size: 8px !important;
+                padding: 0 !important;
+                height: auto !important;
             }
             section {
-                break-inside: avoid;
-                page-break-inside: avoid;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
             }
         }
     </style>
@@ -830,7 +909,7 @@
             logistica: 10,
             prototipo: 1,
             reposicao: 1,
-            producao: 1,
+            producao: 3,
             ti: 3,
             norplast: 1
         };
@@ -838,9 +917,9 @@
         const DEFAULT_INV_LABELS = {
             filial: 'Tablets Consertados em uso na Produção Filial',
             matriz: 'Tablets Consertados em uso na Produção Matriz',
-            logistica: 'Aguardando Instalação (Sala Logística Filial)',
-            prototipo: '1ª Compra/Protótipo (Sala Logística Filial)',
-            reposicao: 'Aguardando reposição (tela) (Sala Logística Filial)',
+            logistica: 'Aguardando Instalação (Sala Engenharia Filial)',
+            prototipo: '1ª Compra/Protótipo (Sala Engenharia Filial)',
+            reposicao: 'Aguardando reposição (tela) (Sala Engenharia Filial)',
             producao: 'Em posse da Produção (Filial)',
             ti: 'Em posse do TI (Filial)',
             norplast: 'Em posse da Norplast'
@@ -852,7 +931,7 @@
         const DEFAULT_MACHINES = [
             // AREA 04 (Topo: 19 maquinas)
             { code: '1650/01', area: '04', group: 'a04', status: 'green',  doubleTablet: true,  note: '*2 tablets' },
-            { code: '750/01',  area: '04', group: 'a04', status: 'green',  doubleTablet: true,  note: '*2 tablets' },
+            { code: '750/01',  area: '04', group: 'a04', status: 'green',  doubleTablet: false, note: '' },
             { code: '800/04',  area: '04', group: 'a04', status: 'orange', doubleTablet: false, note: '' },
             { code: '320/01',  area: '04', group: 'a04', status: 'orange', doubleTablet: false, note: '' },
             { code: '280/02',  area: '04', group: 'a04', status: 'orange', doubleTablet: false, note: '' },
@@ -873,16 +952,16 @@
 
             // AREA 03 (Meio: 6 esquerda + 11 direita = 17 maquinas)
             { code: '750/02',  area: '03', group: 'a03L', status: 'orange', doubleTablet: false, note: '' },
-            { code: '1080/01', area: '03', group: 'a03L', status: 'yellow', doubleTablet: false, note: '' },
-            { code: '1400/01', area: '03', group: 'a03L', status: 'red',    doubleTablet: false, note: '' },
-            { code: '1050/04', area: '03', group: 'a03L', status: 'orange', doubleTablet: false, note: '' },
+            { code: '1080/01', area: '03', group: 'a03L', status: 'red',    doubleTablet: false, note: '' },
+            { code: '1400/01', area: '03', group: 'a03L', status: 'yellow', doubleTablet: false, note: '' },
+            { code: '1050/04', area: '03', group: 'a03L', status: 'green',  doubleTablet: false, note: '' },
             { code: '1050/06', area: '03', group: 'a03L', status: 'blue',   doubleTablet: false, note: '' },
             { code: '1300/01', area: '03', group: 'a03L', status: 'green',  doubleTablet: false, note: '' },
 
             { code: '1050/05', area: '03', group: 'a03R', status: 'green',  doubleTablet: true,  note: '*2 tablets' },
             { code: '1000/01', area: '03', group: 'a03R', status: 'green',  doubleTablet: false, note: '' },
-            { code: '800/01',  area: '03', group: 'a03R', status: 'green',  doubleTablet: false, note: '' },
-            { code: '650/01',  area: '03', group: 'a03R', status: 'yellow', doubleTablet: false, note: '' },
+            { code: '800/01',  area: '03', group: 'a03R', status: 'red',    doubleTablet: false, note: '' },
+            { code: '650/01',  area: '03', group: 'a03R', status: 'red',    doubleTablet: false, note: '' },
             { code: '1050/03', area: '03', group: 'a03R', status: 'green',  doubleTablet: false, note: '' },
             { code: '1400/02', area: '03', group: 'a03R', status: 'blue',   doubleTablet: false, note: '' },
             { code: '1050/02', area: '03', group: 'a03R', status: 'blue',   doubleTablet: false, note: '' },
@@ -922,17 +1001,17 @@
             { code: '470/10',  area: '02', group: 'a02R2', status: 'orange', doubleTablet: false, note: '' },
             { code: '380/03',  area: '02', group: 'a02R2', status: 'orange', doubleTablet: false, note: '' },
             { code: '380/04',  area: '02', group: 'a02R2', status: 'orange', doubleTablet: false, note: '' },
-            { code: '470/08',  area: '02', group: 'a02R2', status: 'yellow', doubleTablet: false, note: '' },
+            { code: '470/08',  area: '02', group: 'a02R2', status: 'red',    doubleTablet: false, note: '' },
 
             // AREA 05 (Inferior Direita abaixo das ultimas 5 da Area 02: 5 maquinas)
-            { code: '1100/03', area: '05', group: 'a05', status: 'yellow', doubleTablet: false, note: '' },
-            { code: '1080/02', area: '05', group: 'a05', status: 'green',  doubleTablet: false, note: '' },
+            { code: '1100/03', area: '05', group: 'a05', status: 'red',    doubleTablet: false, note: '' },
+            { code: '1080/02', area: '05', group: 'a05', status: 'green',  doubleTablet: true,  note: '*2 tablets' },
             { code: '1080/03', area: '05', group: 'a05', status: 'blue',   doubleTablet: false, note: '' },
-            { code: '750/03',  area: '05', group: 'a05', status: 'blue',   doubleTablet: false, note: '' },
+            { code: '750/03',  area: '05', group: 'a05', status: 'red',    doubleTablet: false, note: '' },
             { code: '650/06',  area: '05', group: 'a05', status: 'blue',   doubleTablet: false, note: '' }
         ];
 
-        const STORAGE_KEY = 'tutiplast_cappe_exact_floorplan_v3';
+        const STORAGE_KEY = 'tutiplast_cappe_exact_floorplan_v4';
 
         let machines = [];
         let inventoryCounts = { ...DEFAULT_INV_COUNTS };
@@ -1565,7 +1644,17 @@
         });
 
         document.getElementById('print-pdf-btn').addEventListener('click', () => {
+            const originalTitle = document.title;
+            const dateMatch = String(inventoryBaseDate || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
+            const now = new Date();
+            const dateStr = dateMatch
+                ? `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}`
+                : `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
+            document.title = `CONTROLE DOS TABLETS - PROJETO CAPPE - TUTIPLAST - ${dateStr}`;
             window.print();
+            setTimeout(() => {
+                document.title = originalTitle;
+            }, 500);
         });
 
         const confirmModal = document.getElementById('confirm-modal');
