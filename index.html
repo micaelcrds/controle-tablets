@@ -347,7 +347,7 @@
                         CONTROLE DOS TABLETS - PROJETO CAPPE
                     </h1>
                     <p id="header-base-date" class="font-mono text-[11px] font-medium uppercase tracking-widest text-[#555555] mt-1">
-                        TUTIPLAST - DATA BASE: 22/12/2026
+                        DATA BASE: 30/12/2026
                     </p>
                 </div>
             </div>
@@ -621,7 +621,7 @@
                     <input
                         type="text"
                         id="inv-base-date"
-                        value="BASE: 22/12/2026"
+                        value="BASE: 30/12/2026"
                         class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#555555] bg-transparent border border-transparent hover:border-[#D4D4D4] focus:border-[#111111] focus:bg-white focus:outline-none px-2 py-0.5 text-right w-40"
                     >
                 </div>
@@ -843,7 +843,7 @@
                 <h4 class="font-mono text-xs font-bold uppercase tracking-widest text-[#111111]">RESETAR DADOS</h4>
             </div>
             <p class="text-xs text-[#333333]">
-                Todas as alterações salvas localmente serão restauradas para o estado original de referência (22/12/2026).
+                Todas as alterações salvas localmente serão restauradas para o estado original de referência (30/12/2026).
             </p>
             <div class="flex justify-end gap-2 pt-2">
                 <button id="confirm-cancel-btn" class="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-white border border-[#111111] hover:bg-[#F4F4F4] cursor-pointer">CANCELAR</button>
@@ -1027,7 +1027,7 @@
         let machines = [];
         let inventoryCounts = { ...DEFAULT_INV_COUNTS };
         let inventoryLabels = { ...DEFAULT_INV_LABELS };
-        let inventoryBaseDate = 'BASE: 22/12/2026';
+        let inventoryBaseDate = 'BASE: 30/12/2026';
         let showHiddenInvRows = false;
         let activeFilters = new Set();
         let searchQuery = '';
@@ -1049,7 +1049,7 @@
                         machines = parsed.machines.map(m => ({ ...m, bancada: m.bancada || '', bancada2: m.bancada2 || '' }));
                         inventoryCounts = { ...DEFAULT_INV_COUNTS, ...(parsed.inventoryCounts || {}) };
                         inventoryLabels = { ...DEFAULT_INV_LABELS, ...(parsed.inventoryLabels || {}) };
-                        inventoryBaseDate = parsed.inventoryBaseDate || 'BASE: 22/12/2026';
+                        inventoryBaseDate = parsed.inventoryBaseDate || 'BASE: 30/12/2026';
                         return;
                     }
                 }
@@ -1063,7 +1063,7 @@
             }));
             inventoryCounts = { ...DEFAULT_INV_COUNTS };
             inventoryLabels = { ...DEFAULT_INV_LABELS };
-            inventoryBaseDate = 'BASE: 22/12/2026';
+            inventoryBaseDate = 'BASE: 30/12/2026';
         }
 
         function saveData() {
@@ -1646,7 +1646,7 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'controle_tablets_cappe_22-12-2026.csv';
+            link.download = 'controle_tablets_cappe_30-12-2026.csv';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -1685,7 +1685,7 @@
             }));
             inventoryCounts = { ...DEFAULT_INV_COUNTS };
             inventoryLabels = { ...DEFAULT_INV_LABELS };
-            inventoryBaseDate = 'BASE: 22/12/2026';
+            inventoryBaseDate = 'BASE: 30/12/2026';
             showHiddenInvRows = false;
             activeFilters.clear();
             searchQuery = '';
@@ -1698,7 +1698,7 @@
             renderFloorplan();
             confirmModal.classList.add('hidden');
             confirmModal.classList.remove('flex');
-            showToast('DADOS RESTAURADOS PARA 22/12/2026');
+            showToast('DADOS RESTAURADOS PARA 30/12/2026');
         });
 
         window.addEventListener('DOMContentLoaded', () => {
