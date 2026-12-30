@@ -219,9 +219,11 @@
             #toggle-bancada-btn,
             #clear-filter-btn,
             #restore-hidden-rows-btn,
+            #admin-auth-btn,
             #edit-backdrop,
             #edit-drawer,
             #confirm-modal,
+            #admin-login-modal,
             #custom-tooltip,
             #toast,
             footer {
@@ -401,7 +403,12 @@
                     EXPORTAR CSV
                 </button>
 
-                <button id="reset-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-widest bg-white text-[#111111] border border-[#111111] hover:bg-[#F4F4F4] transition cursor-pointer">
+                <button id="admin-auth-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-widest bg-[#FDE800] text-[#111111] border border-[#111111] hover:bg-[#111111] hover:text-white transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span id="admin-auth-label">ADMIN</span>
+                </button>
+
+                <button id="reset-btn" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-widest bg-white text-[#111111] border border-[#111111] hover:bg-[#F4F4F4] transition cursor-pointer">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
                     RESETAR DADOS
                 </button>
@@ -513,8 +520,8 @@
                         </svg>
                         <span id="toggle-bancada-label">OCULTAR BANCADA</span>
                     </button>
-                    <span class="font-mono text-[10px] uppercase tracking-widest text-[#D4D4D4]">
-                        CLIQUE EM UMA MÁQUINA PARA EDITAR
+                    <span id="floorplan-mode-hint" class="font-mono text-[10px] uppercase tracking-widest text-[#D4D4D4]">
+                        MODO LEITURA · CLIQUE EM ADMIN PARA EDITAR
                     </span>
                 </div>
             </div>
@@ -826,37 +833,37 @@
                         Nº DA BANCADA (2ª CAV.) <span class="text-[#666666] font-normal">(OPCIONAL)</span>
                     </label>
                     <input
-                        type="text"
-                        id="drawer-bancada2"
-                        placeholder="Ex: B-02, 14, etc."
-                        class="w-full p-2.5 text-xs font-mono uppercase bg-[#F4F4F4] border border-[#111111] focus:outline-none focus:bg-white"
-                    >
+    <!-- MODAL DE LOGIN ADMIN -->
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#111111]/60 p-4">
+        <form id="admin-login-form" class="bg-white border-2 border-[#111111] max-w-sm w-full p-5 space-y-4">
+            <div class="border-b border-[#111111] pb-2 flex items-center justify-between">
+                <h4 class="font-mono text-xs font-bold uppercase tracking-widest text-[#111111]">ACESSO ADMINISTRADOR</h4>
+                <button type="button" id="admin-login-close" class="text-[#111111] hover:text-[#F50000] cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-[11px] text-[#555555]">
+                Entre com as credenciais de administrador para liberar a edição das injetoras e da tabela de inventário.
+            </p>
+            <div class="space-y-3">
+                <div class="space-y-1">
+                    <label for="admin-user-input" class="block font-mono text-[10px] font-bold uppercase tracking-widest text-[#111111]">USUÁRIO</label>
+                    <input id="admin-user-input" type="text" autocomplete="username" placeholder="ADMIN" class="w-full p-2.5 text-xs font-mono uppercase bg-[#F4F4F4] border border-[#111111] focus:outline-none focus:bg-white">
+                </div>
+                <div class="space-y-1">
+                    <label for="admin-pass-input" class="block font-mono text-[10px] font-bold uppercase tracking-widest text-[#111111]">SENHA</label>
+                    <input id="admin-pass-input" type="password" autocomplete="current-password" placeholder="••••••" class="w-full p-2.5 text-xs font-mono bg-[#F4F4F4] border border-[#111111] focus:outline-none focus:bg-white">
+                </div>
+                <div id="admin-login-error" class="hidden font-mono text-[10px] font-bold uppercase text-[#F50000]">
+                    USUÁRIO OU SENHA INVÁLIDOS
                 </div>
             </div>
-
-            <!-- Observacoes -->
-            <div class="space-y-1.5">
-                <label for="drawer-notes" class="block font-mono text-[11px] font-bold uppercase tracking-widest text-[#111111]">
-                    OBSERVAÇÕES
-                </label>
-                <textarea
-                    id="drawer-notes"
-                    rows="3"
-                    placeholder="Ex: Aguardando ponto de energia, enviado ao TI..."
-                    class="w-full p-3 text-xs font-mono bg-white border border-[#111111] focus:outline-none focus:bg-[#F4F4F4] resize-none"
-                ></textarea>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="admin-login-cancel" class="px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider bg-white border border-[#111111] hover:bg-[#F4F4F4] cursor-pointer">CANCELAR</button>
+                <button type="submit" class="px-4 py-2 text-[11px] font-bold uppercase tracking-wider bg-[#111111] text-white border border-[#111111] hover:bg-[#2E9B33] hover:border-[#2E9B33] cursor-pointer">ENTRAR</button>
             </div>
         </form>
-
-        <div class="p-4 border-t border-[#111111] bg-[#F4F4F4] flex items-center justify-end gap-2">
-            <button type="button" id="cancel-drawer-btn" class="px-4 py-2 text-[11px] font-bold uppercase tracking-widest bg-white text-[#111111] border border-[#111111] hover:bg-[#E5E5E5] transition cursor-pointer">
-                CANCELAR
-            </button>
-            <button type="submit" form="edit-form" class="px-5 py-2 text-[11px] font-bold uppercase tracking-widest bg-[#111111] text-white border border-[#111111] hover:bg-[#2E9B33] hover:border-[#2E9B33] transition cursor-pointer">
-                SALVAR ALTERAÇÕES
-            </button>
-        </div>
-    </aside>
+    </div>
 
     <!-- MODAL DE CONFIRMACAO (RESET) -->
     <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#111111]/50 p-4">
@@ -1045,12 +1052,16 @@
         ];
 
         const STORAGE_KEY = 'tutiplast_cappe_exact_floorplan_v4';
+        const ADMIN_SESSION_KEY = 'tutiplast_cappe_is_admin';
+        const ADMIN_USER = 'ADMIN';
+        const ADMIN_PASS = 'cappe2026';
 
         let machines = [];
         let inventoryCounts = { ...DEFAULT_INV_COUNTS };
         let inventoryLabels = { ...DEFAULT_INV_LABELS };
         let inventoryBaseDate = 'BASE: 30/12/2026';
         let showHiddenInvRows = false;
+        let isAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
         let activeFilters = new Set();
         let searchQuery = '';
         let showBancada = true;
@@ -1058,348 +1069,41 @@
         let selectedDrawerStatus = null;
         let toastTimer = null;
 
-        function loadData() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) {
-                        machines = parsed.map(m => ({ ...m, bancada: m.bancada || '', bancada2: m.bancada2 || '' }));
-                        return;
-                    }
-                    if (parsed && Array.isArray(parsed.machines) && parsed.machines.length === DEFAULT_MACHINES.length) {
-                        machines = parsed.machines.map(m => ({ ...m, bancada: m.bancada || '', bancada2: m.bancada2 || '' }));
-                        inventoryCounts = { ...DEFAULT_INV_COUNTS, ...(parsed.inventoryCounts || {}) };
-                        inventoryLabels = { ...DEFAULT_INV_LABELS, ...(parsed.inventoryLabels || {}) };
-                        inventoryBaseDate = parsed.inventoryBaseDate || 'BASE: 30/12/2026';
-                        return;
-                    }
-                }
-            } catch (err) {
-                console.warn('Falha ao ler localStorage:', err);
-            }
-            machines = JSON.parse(JSON.stringify(DEFAULT_MACHINES)).map(m => ({
-                ...m,
-                bancada: '',
-                bancada2: ''
-            }));
-            inventoryCounts = { ...DEFAULT_INV_COUNTS };
-            inventoryLabels = { ...DEFAULT_INV_LABELS };
-            inventoryBaseDate = 'BASE: 30/12/2026';
-        }
-
-        function saveData() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                    machines,
-                    inventoryCounts,
-                    inventoryLabels,
-                    inventoryBaseDate
-                }));
-                const now = new Date();
-                const infoEl = document.getElementById('last-saved-info');
-                if (infoEl) {
-                    infoEl.textContent =
-                        `ÚLTIMO SALVAMENTO: ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
-                }
-            } catch (err) {
-                console.warn('Falha ao salvar no localStorage:', err);
-            }
-        }
-
-        function formatPct(num) {
-            return num.toFixed(1).replace('.', ',') + '%';
-        }
-
-        function formatCodeTwoLines(code) {
-            const parts = code.split('/');
-            return parts.length === 2 ? `${parts[0]}<br>/${parts[1]}` : code;
-        }
-
-        function showToast(msg) {
-            const el = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = msg;
-            el.classList.remove('hidden');
-            requestAnimationFrame(() => el.classList.remove('opacity-0'));
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                el.classList.add('opacity-0');
-                setTimeout(() => el.classList.add('hidden'), 180);
-            }, 2200);
-        }
-
         /**
-         * Oculta linhas em branco da tabela Inventario CAPPE e ajusta o rowSpan com seguranca
+         * Aplica visualmente e funcionalmente o modo Admin vs Somente Leitura
          */
-        function syncInventoryRowsVisibility() {
-            const instKeys = ['filial', 'matriz'];
-            const notKeys = ['logistica', 'prototipo', 'reposicao', 'producao', 'ti', 'norplast'];
-            let hiddenCount = 0;
+        function applyAdminUI() {
+            const authBtn = document.getElementById('admin-auth-btn');
+            const authLabel = document.getElementById('admin-auth-label');
+            const resetBtn = document.getElementById('reset-btn');
+            const modeHint = document.getElementById('floorplan-mode-hint');
 
-            const updateGroup = (keys, statusCellId, totalCellId) => {
-                const visibleRows = [];
-                keys.forEach(key => {
-                    const label = String(inventoryLabels[key] ?? DEFAULT_INV_LABELS[key] ?? '').trim();
-                    const isBlank = label === '';
-                    if (isBlank) hiddenCount++;
-                    const row = document.querySelector(`tr[data-inv-row="${key}"]`);
-                    if (row) {
-                        const shouldHide = isBlank && !showHiddenInvRows;
-                        row.classList.toggle('hidden', shouldHide);
-                        if (!shouldHide) visibleRows.push(row);
-                    }
-                });
-
-                const statusCell = document.getElementById(statusCellId);
-                const totalCell = document.getElementById(totalCellId);
-                if (statusCell && totalCell) {
-                    if (visibleRows.length > 0) {
-                        const firstRow = visibleRows[0];
-                        if (statusCell.parentElement !== firstRow) {
-                            firstRow.insertBefore(statusCell, firstRow.firstElementChild);
-                        }
-                        if (totalCell.parentElement !== firstRow) {
-                            firstRow.appendChild(totalCell);
-                        }
-                        statusCell.rowSpan = visibleRows.length;
-                        totalCell.rowSpan = visibleRows.length;
-                        statusCell.classList.remove('hidden');
-                        totalCell.classList.remove('hidden');
-                    } else {
-                        statusCell.classList.add('hidden');
-                        totalCell.classList.add('hidden');
-                    }
+            if (authBtn && authLabel) {
+                if (isAdmin) {
+                    authLabel.textContent = 'SAIR (ADMIN)';
+                    authBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-widest bg-[#2E9B33] text-white border border-[#111111] hover:bg-[#111111] transition cursor-pointer';
+                } else {
+                    authLabel.textContent = 'ADMIN';
+                    authBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-widest bg-[#FDE800] text-[#111111] border border-[#111111] hover:bg-[#111111] hover:text-white transition cursor-pointer';
                 }
-            };
-
-            updateGroup(instKeys, 'inv-status-inst', 'inv-inst-total');
-            updateGroup(notKeys, 'inv-status-not', 'inv-not-total');
-
-            const restoreBtn = document.getElementById('restore-hidden-rows-btn');
-            if (restoreBtn) {
-                restoreBtn.classList.toggle('hidden', hiddenCount === 0);
-                restoreBtn.textContent = showHiddenInvRows
-                    ? '− OCULTAR EM BRANCO'
-                    : `+ MOSTRAR OCULTAS (${hiddenCount})`;
-            }
-        }
-
-        /**
-         * Atualiza KPIs, tabela por area (contando 2 tablets em 2T · 2 CAV) e inventario CAPPE
-         */
-        function updateMetrics() {
-            const totalMachines = machines.length;
-            const installedMachinesCount = machines.filter(m => STATUS_CONFIG[m.status].countsAsInstalled).length;
-            const installedTabletsTotal = machines.reduce((acc, m) => {
-                if (!STATUS_CONFIG[m.status].countsAsInstalled) return acc;
-                return acc + (m.doubleTablet ? 2 : 1);
-            }, 0);
-            const greenCount = machines.filter(m => m.status === 'green').length;
-            const blueCount = machines.filter(m => m.status === 'blue').length;
-            const doubleCount = machines.filter(m => m.doubleTablet).length;
-
-            const pctMap = totalMachines > 0 ? (installedTabletsTotal / totalMachines) * 100 : 0;
-
-            const matrizQty = Number(inventoryCounts.matriz) || 0;
-            const notInstalledTotal = (Number(inventoryCounts.logistica) || 0)
-                + (Number(inventoryCounts.prototipo) || 0)
-                + (Number(inventoryCounts.reposicao) || 0)
-                + (Number(inventoryCounts.producao) || 0)
-                + (Number(inventoryCounts.ti) || 0)
-                + (Number(inventoryCounts.norplast) || 0);
-
-            const totalInstalledInv = installedTabletsTotal + matrizQty;
-            const totalInventory = totalInstalledInv + notInstalledTotal;
-            const pctInventory = totalInventory > 0 ? (totalInstalledInv / totalInventory) * 100 : 0;
-
-            document.getElementById('kpi-total-machines').textContent = totalMachines;
-            document.getElementById('kpi-installed-map').textContent = installedTabletsTotal;
-            document.getElementById('kpi-installed-units').textContent = `(${installedMachinesCount} MÁQ.)`;
-            document.getElementById('kpi-installed-breakdown').textContent = `VERDE: ${greenCount} | AZUL: ${blueCount}`;
-            document.getElementById('kpi-coverage-pct').textContent = formatPct(pctMap);
-            document.getElementById('kpi-inv-pct-badge').textContent = formatPct(pctInventory);
-            document.getElementById('kpi-inv-summary-line').textContent = `INVENTÁRIO TOTAL: ${totalInventory} TABLETS (${totalInstalledInv} INST.)`;
-            document.getElementById('kpi-double-count').textContent = String(doubleCount).padStart(2, '0');
-
-            // Tabela Inventario
-            document.getElementById('inv-filial').textContent = installedTabletsTotal;
-            document.getElementById('inv-inst-total').textContent = totalInstalledInv;
-            document.getElementById('inv-not-total').textContent = notInstalledTotal;
-            document.getElementById('inv-grand-total').textContent = totalInventory;
-            document.getElementById('inv-grand-pct').textContent = formatPct(pctInventory);
-
-            const baseDateInput = document.getElementById('inv-base-date');
-            if (baseDateInput && document.activeElement !== baseDateInput) {
-                baseDateInput.value = inventoryBaseDate;
-            }
-            const headerDateEl = document.getElementById('header-base-date');
-            if (headerDateEl) {
-                headerDateEl.textContent = `FILIAL - DATA ${inventoryBaseDate}`;
             }
 
-            document.querySelectorAll('.inv-input').forEach(inp => {
-                const key = inp.dataset.invKey;
-                if (key && document.activeElement !== inp) {
-                    inp.value = inventoryCounts[key] ?? 0;
-                }
-            });
-            document.querySelectorAll('.inv-label-input').forEach(inp => {
-                const key = inp.dataset.invLabelKey;
-                if (key && document.activeElement !== inp) {
-                    inp.value = inventoryLabels[key] ?? DEFAULT_INV_LABELS[key] ?? '';
-                }
-            });
+            if (resetBtn) {
+                resetBtn.classList.toggle('hidden', !isAdmin);
+            }
 
-            // Tabela Resumo por Area
-            const areas = ['01', '02', '03', '04', '05'];
-            const tbody = document.getElementById('area-summary-tbody');
-            tbody.innerHTML = '';
+            if (modeHint) {
+                modeHint.textContent = isAdmin
+                    ? 'MODO ADMIN ATIVO · CLIQUE EM UMA MÁQUINA PARA EDITAR'
+                    : 'MODO LEITURA · CLIQUE EM ADMIN PARA EDITAR';
+            }
 
-            areas.forEach(areaId => {
-                const list = machines.filter(m => m.area === areaId);
-                const inst = list.reduce((acc, m) => {
-                    if (!STATUS_CONFIG[m.status].countsAsInstalled) return acc;
-                    return acc + (m.doubleTablet ? 2 : 1);
-                }, 0);
-                const pct = list.length ? (inst / list.length) * 100 : 0;
-
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-[#F4F4F4] transition';
-                tr.innerHTML = `
-                    <td class="px-4 py-2 font-bold text-[#111111]">ÁREA ${areaId}</td>
-                    <td class="px-3 py-2 text-center font-medium text-[#111111]">${String(list.length).padStart(2, '0')}</td>
-                    <td class="px-3 py-2 text-center font-bold text-[#2E9B33]">${String(inst).padStart(2, '0')}</td>
-                    <td class="px-4 py-2 text-right font-semibold text-[#555555]">${formatPct(pct)}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            document.getElementById('tbl-area-total-inj').textContent = totalMachines;
-            document.getElementById('tbl-area-total-tab').textContent = installedTabletsTotal;
-            document.getElementById('tbl-area-total-pct').textContent = formatPct(pctMap);
-
-            syncInventoryRowsVisibility();
-        }
-
-        /**
-         * Legenda clicavel com selecao multipla que filtra o mapa
-         * e soma corretamente 2 tablets nas maquinas 2T · 2 CAV
-         */
-        function renderLegend() {
-            const bar = document.getElementById('legend-bar');
-            bar.innerHTML = '';
-
-            Object.values(STATUS_CONFIG).forEach(st => {
-                const list = machines.filter(m => m.status === st.id);
-                const machineCount = list.length;
-                const tabletCount = list.reduce((acc, m) => acc + (m.doubleTablet ? 2 : 1), 0);
-                const isActive = activeFilters.has(st.id);
-
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = `inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide border transition cursor-pointer ${
-                    isActive
-                        ? 'bg-[#111111] text-white border-[#111111]'
-                        : 'bg-white text-[#111111] border-[#D4D4D4] hover:border-[#111111]'
-                }`;
-                const countLabel = tabletCount !== machineCount
-                    ? `(${tabletCount} tab. / ${machineCount} máq.)`
-                    : `(${tabletCount})`;
-                btn.innerHTML = `
-                    <span class="w-3.5 h-3.5 inline-block border border-[#111111] shrink-0" style="background-color:${st.bg};"></span>
-                    <span>${st.label}</span>
-                    <span class="font-mono tabular-nums font-bold">${countLabel}</span>
-                `;
-                btn.addEventListener('click', () => {
-                    if (activeFilters.has(st.id)) {
-                        activeFilters.delete(st.id);
-                    } else {
-                        activeFilters.add(st.id);
-                    }
-                    document.getElementById('clear-filter-btn').classList.toggle('hidden', activeFilters.size === 0);
-                    renderLegend();
-                    renderFloorplan();
-                });
-                bar.appendChild(btn);
-            });
-
-            // Tag indicativa 2T · 2 CAV (2 tablets: rodando 2 cavidades no momento)
-            const doubleCount = machines.filter(m => m.doubleTablet).length;
-            const doubleBadge = document.createElement('div');
-            doubleBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide border border-[#111111] bg-[#F4F4F4] text-[#111111]';
-            doubleBadge.innerHTML = `
-                <span class="bg-[#FDE800] text-[#111111] border border-[#111111] font-mono text-[9px] font-extrabold px-1.5 py-0.5">2T · 2 CAV</span>
-                <span>2 tablets = rodando 2 cavidades no momento</span>
-                <span class="font-mono tabular-nums font-bold">(${doubleCount} máq. / ${doubleCount * 2} tab.)</span>
-            `;
-            bar.appendChild(doubleBadge);
-        }
-
-        function getBancadaLabel(machine) {
-            const b1 = (machine.bancada || '').trim();
-            const b2 = machine.doubleTablet ? (machine.bancada2 || '').trim() : '';
-            if (b1 && b2) return `${b1}/${b2}`;
-            if (b1) return b1;
-            if (b2) return b2;
-            return '';
-        }
-
-        function createMachineElement(machine) {
-            const st = STATUS_CONFIG[machine.status];
-            const normalizedQuery = searchQuery.trim().toLowerCase();
-            const dimmed = activeFilters.size > 0 && !activeFilters.has(machine.status);
-            const b1 = (machine.bancada || '').toLowerCase();
-            const b2 = (machine.bancada2 || '').toLowerCase();
-            const matched = normalizedQuery && (
-                machine.code.toLowerCase().includes(normalizedQuery) ||
-                (b1 && b1.includes(normalizedQuery)) ||
-                (b2 && b2.includes(normalizedQuery))
-            );
-            const bancadaLabel = getBancadaLabel(machine);
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = `machine-node ${dimmed ? 'machine-dimmed' : ''} ${matched ? 'search-match' : ''}`;
-            btn.style.backgroundColor = st.bg;
-            btn.style.color = st.text;
-            btn.style.borderColor = st.border;
-
-            btn.innerHTML = `
-                ${machine.doubleTablet ? `<span class="double-tag" title="2 tablets: rodando 2 cavidades no momento">2T · 2 CAV</span>` : ''}
-                <span class="${showBancada && bancadaLabel ? '-translate-y-1.5' : ''}">${formatCodeTwoLines(machine.code)}</span>
-                ${showBancada && bancadaLabel ? `<span class="bancada-badge" title="Bancada: ${bancadaLabel}">${bancadaLabel}</span>` : ''}
-                ${machine.note && machine.note !== '*2 tablets' ? `<span class="absolute top-1 right-1 w-1.5 h-1.5 bg-[#111111]"></span>` : ''}
-            `;
-
-            btn.addEventListener('click', () => openDrawer(machine.code));
-            btn.addEventListener('mouseenter', e => showTooltip(e, machine));
-            btn.addEventListener('mousemove', moveTooltip);
-            btn.addEventListener('mouseleave', hideTooltip);
-
-            return btn;
-        }
-
-        function renderFloorplan() {
-            const groups = {
-                a04:   document.getElementById('area-04-container'),
-                a03L:  document.getElementById('area-03-left'),
-                a03R:  document.getElementById('area-03-right'),
-                a01R1: document.getElementById('area-01-row1'),
-                a01R2: document.getElementById('area-01-row2'),
-                a02R1: document.getElementById('area-02-row1'),
-                a02R2: document.getElementById('area-02-row2'),
-                a05:   document.getElementById('area-05-container')
-            };
-
-            Object.values(groups).forEach(el => {
-                if (el) el.innerHTML = '';
-            });
-
-            machines.forEach(machine => {
-                const target = groups[machine.group];
-                if (target) {
-                    target.appendChild(createMachineElement(machine));
-                }
+            // Bloqueia ou libera os campos editaveis da tabela Inventario CAPPE
+            const invInputs = document.querySelectorAll('.inv-input, .inv-label-input, #inv-base-date');
+            invInputs.forEach(inp => {
+                inp.disabled = !isAdmin;
+                inp.classList.toggle('cursor-not-allowed', !isAdmin);
+                inp.classList.toggle('opacity-90', !isAdmin);
             });
         }
 
@@ -1517,6 +1221,11 @@
         }
 
         function openDrawer(code) {
+            if (!isAdmin) {
+                openAdminLoginModal();
+                showToast('FAÇA LOGIN COMO ADMIN PARA EDITAR');
+                return;
+            }
             const machine = machines.find(m => m.code === code);
             if (!machine) return;
 
@@ -1691,7 +1400,64 @@
         });
 
         const confirmModal = document.getElementById('confirm-modal');
+        const adminLoginModal = document.getElementById('admin-login-modal');
+        const adminLoginForm = document.getElementById('admin-login-form');
+        const adminUserInput = document.getElementById('admin-user-input');
+        const adminPassInput = document.getElementById('admin-pass-input');
+        const adminLoginError = document.getElementById('admin-login-error');
+
+        function openAdminLoginModal() {
+            adminLoginError.classList.add('hidden');
+            adminUserInput.value = '';
+            adminPassInput.value = '';
+            adminLoginModal.classList.remove('hidden');
+            adminLoginModal.classList.add('flex');
+            setTimeout(() => adminUserInput.focus(), 50);
+        }
+
+        function closeAdminLoginModal() {
+            adminLoginModal.classList.add('hidden');
+            adminLoginModal.classList.remove('flex');
+        }
+
+        document.getElementById('admin-auth-btn').addEventListener('click', () => {
+            if (isAdmin) {
+                isAdmin = false;
+                sessionStorage.removeItem(ADMIN_SESSION_KEY);
+                closeDrawer();
+                applyAdminUI();
+                showToast('SAIU DO MODO ADMIN (SOMENTE LEITURA)');
+            } else {
+                openAdminLoginModal();
+            }
+        });
+
+        document.getElementById('admin-login-close').addEventListener('click', closeAdminLoginModal);
+        document.getElementById('admin-login-cancel').addEventListener('click', closeAdminLoginModal);
+
+        adminLoginForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const user = adminUserInput.value.trim().toUpperCase();
+            const pass = adminPassInput.value;
+
+            if (user === ADMIN_USER && pass === ADMIN_PASS) {
+                isAdmin = true;
+                sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+                closeAdminLoginModal();
+                applyAdminUI();
+                showToast('LOGIN ADMIN REALIZADO · EDIÇÃO LIBERADA');
+            } else {
+                adminLoginError.classList.remove('hidden');
+                adminPassInput.value = '';
+                adminPassInput.focus();
+            }
+        });
+
         document.getElementById('reset-btn').addEventListener('click', () => {
+            if (!isAdmin) {
+                openAdminLoginModal();
+                return;
+            }
             confirmModal.classList.remove('hidden');
             confirmModal.classList.add('flex');
         });
@@ -1725,6 +1491,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
+            applyAdminUI();
             updateBancadaToggleUI();
             updateMetrics();
             renderLegend();
