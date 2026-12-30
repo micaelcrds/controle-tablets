@@ -833,6 +833,38 @@
                         Nº DA BANCADA (2ª CAV.) <span class="text-[#666666] font-normal">(OPCIONAL)</span>
                     </label>
                     <input
+                        type="text"
+                        id="drawer-bancada2"
+                        placeholder="Ex: B-02, 14, etc."
+                        class="w-full p-2.5 text-xs font-mono uppercase bg-[#F4F4F4] border border-[#111111] focus:outline-none focus:bg-white"
+                    >
+                </div>
+            </div>
+
+            <!-- Observacoes -->
+            <div class="space-y-1.5">
+                <label for="drawer-notes" class="block font-mono text-[11px] font-bold uppercase tracking-widest text-[#111111]">
+                    OBSERVAÇÕES
+                </label>
+                <textarea
+                    id="drawer-notes"
+                    rows="3"
+                    placeholder="Ex: Aguardando ponto de energia, enviado ao TI..."
+                    class="w-full p-3 text-xs font-mono bg-white border border-[#111111] focus:outline-none focus:bg-[#F4F4F4] resize-none"
+                ></textarea>
+            </div>
+        </form>
+
+        <div class="p-4 border-t border-[#111111] bg-[#F4F4F4] flex items-center justify-end gap-2">
+            <button type="button" id="cancel-drawer-btn" class="px-4 py-2 text-[11px] font-bold uppercase tracking-widest bg-white text-[#111111] border border-[#111111] hover:bg-[#E5E5E5] transition cursor-pointer">
+                CANCELAR
+            </button>
+            <button type="submit" form="edit-form" class="px-5 py-2 text-[11px] font-bold uppercase tracking-widest bg-[#111111] text-white border border-[#111111] hover:bg-[#2E9B33] hover:border-[#2E9B33] transition cursor-pointer">
+                SALVAR ALTERAÇÕES
+            </button>
+        </div>
+    </aside>
+
     <!-- MODAL DE LOGIN ADMIN -->
     <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#111111]/60 p-4">
         <form id="admin-login-form" class="bg-white border-2 border-[#111111] max-w-sm w-full p-5 space-y-4">
@@ -1104,6 +1136,360 @@
                 inp.disabled = !isAdmin;
                 inp.classList.toggle('cursor-not-allowed', !isAdmin);
                 inp.classList.toggle('opacity-90', !isAdmin);
+            });
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        machines = parsed.map(m => ({
+                            ...m,
+                            bancada: m.bancada || '',
+                            bancada2: m.bancada2 || ''
+                        }));
+                        return;
+                    }
+                    if (parsed && Array.isArray(parsed.machines)) {
+                        machines = parsed.machines.map(m => ({
+                            ...m,
+                            bancada: m.bancada || '',
+                            bancada2: m.bancada2 || ''
+                        }));
+                        if (parsed.inventoryCounts) {
+                            inventoryCounts = { ...DEFAULT_INV_COUNTS, ...parsed.inventoryCounts };
+                        }
+                        if (parsed.inventoryLabels) {
+                            inventoryLabels = { ...DEFAULT_INV_LABELS, ...parsed.inventoryLabels };
+                        }
+                        if (typeof parsed.inventoryBaseDate === 'string') {
+                            inventoryBaseDate = parsed.inventoryBaseDate;
+                        }
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Falha ao ler localStorage:', err);
+            }
+            machines = JSON.parse(JSON.stringify(DEFAULT_MACHINES)).map(m => ({
+                ...m,
+                bancada: '',
+                bancada2: ''
+            }));
+            inventoryCounts = { ...DEFAULT_INV_COUNTS };
+            inventoryLabels = { ...DEFAULT_INV_LABELS };
+            inventoryBaseDate = 'BASE: 30/12/2026';
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    machines,
+                    inventoryCounts,
+                    inventoryLabels,
+                    inventoryBaseDate
+                }));
+                const now = new Date();
+                const infoEl = document.getElementById('last-saved-info');
+                if (infoEl) {
+                    infoEl.textContent =
+                        `ÚLTIMO SALVAMENTO: ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+                }
+            } catch (err) {
+                console.warn('Falha ao salvar no localStorage:', err);
+            }
+        }
+
+        function formatPct(num) {
+            return num.toFixed(1).replace('.', ',') + '%';
+        }
+
+        function formatCodeTwoLines(code) {
+            const parts = String(code).split('/');
+            return parts.length === 2 ? `${parts[0]}<br>/${parts[1]}` : code;
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!el || !msgEl) return;
+            msgEl.textContent = msg;
+            el.classList.remove('hidden');
+            requestAnimationFrame(() => el.classList.remove('opacity-0'));
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0');
+                setTimeout(() => el.classList.add('hidden'), 180);
+            }, 2200);
+        }
+
+        /**
+         * Ajusta automaticamente a visibilidade das linhas em branco da tabela Inventario CAPPE
+         * e recalcula o rowspan dos grupos INSTALADOS / NAO INSTALADOS
+         */
+        function syncInventoryRowsVisibility() {
+            const labelsObj = (typeof inventoryLabels !== 'undefined' && inventoryLabels) ? inventoryLabels : {};
+            const defaultsObj = (typeof DEFAULT_INV_LABELS !== 'undefined' && DEFAULT_INV_LABELS) ? DEFAULT_INV_LABELS : {};
+            const instKeys = ['filial', 'matriz'];
+            const notKeys = ['logistica', 'prototipo', 'reposicao', 'producao', 'ti', 'norplast'];
+            let hiddenCount = 0;
+
+            const updateGroup = (keys, statusCellId, totalCellId) => {
+                const visibleRows = [];
+                keys.forEach(key => {
+                    const label = String(labelsObj[key] ?? defaultsObj[key] ?? '').trim();
+                    const isBlank = label === '';
+                    if (isBlank) hiddenCount++;
+                    const row = document.querySelector(`tr[data-inv-row="${key}"]`);
+                    if (row) {
+                        const shouldHide = isBlank && !showHiddenInvRows;
+                        row.classList.toggle('hidden', shouldHide);
+                        if (!shouldHide) visibleRows.push(row);
+                    }
+                });
+
+                const statusCell = document.getElementById(statusCellId);
+                const totalCell = document.getElementById(totalCellId);
+                if (statusCell && totalCell) {
+                    if (visibleRows.length > 0) {
+                        const firstRow = visibleRows[0];
+                        if (statusCell.parentElement !== firstRow) {
+                            firstRow.insertBefore(statusCell, firstRow.firstElementChild);
+                        }
+                        if (totalCell.parentElement !== firstRow) {
+                            firstRow.appendChild(totalCell);
+                        }
+                        statusCell.rowSpan = visibleRows.length;
+                        totalCell.rowSpan = visibleRows.length;
+                        statusCell.classList.remove('hidden');
+                        totalCell.classList.remove('hidden');
+                    } else {
+                        statusCell.classList.add('hidden');
+                        totalCell.classList.add('hidden');
+                    }
+                }
+            };
+
+            updateGroup(instKeys, 'inv-status-inst', 'inv-inst-total');
+            updateGroup(notKeys, 'inv-status-not', 'inv-not-total');
+
+            const restoreBtn = document.getElementById('restore-hidden-rows-btn');
+            if (restoreBtn) {
+                restoreBtn.classList.toggle('hidden', hiddenCount === 0);
+                restoreBtn.textContent = showHiddenInvRows ? '− OCULTAR EM BRANCO' : `+ MOSTRAR OCULTAS (${hiddenCount})`;
+            }
+        }
+
+        /**
+         * Atualiza KPIs, tabela por area e inventario CAPPE
+         */
+        function updateMetrics() {
+            const totalMachines = machines.length;
+            const installedMachinesList = machines.filter(m => STATUS_CONFIG[m.status].countsAsInstalled);
+            const installedMachinesCount = installedMachinesList.length;
+            const installedTablets = installedMachinesList.reduce((acc, m) => acc + (m.doubleTablet ? 2 : 1), 0);
+
+            const greenCount = machines.filter(m => m.status === 'green').length;
+            const blueCount = machines.filter(m => m.status === 'blue').length;
+            const doubleCount = machines.filter(m => m.doubleTablet).length;
+
+            const matrizVal = Number(inventoryCounts.matriz) || 0;
+            const notInstalledVal =
+                (Number(inventoryCounts.logistica) || 0) +
+                (Number(inventoryCounts.prototipo) || 0) +
+                (Number(inventoryCounts.reposicao) || 0) +
+                (Number(inventoryCounts.producao) || 0) +
+                (Number(inventoryCounts.ti) || 0) +
+                (Number(inventoryCounts.norplast) || 0);
+
+            const totalInstalledInv = installedTablets + matrizVal;
+            const totalInventory = totalInstalledInv + notInstalledVal;
+            const pctMap = totalMachines > 0 ? (installedTablets / totalMachines) * 100 : 0;
+            const pctInventory = totalInventory > 0 ? (totalInstalledInv / totalInventory) * 100 : 0;
+
+            document.getElementById('kpi-total-machines').textContent = totalMachines;
+            document.getElementById('kpi-installed-map').textContent = installedTablets;
+            document.getElementById('kpi-installed-units').textContent = `(${installedMachinesCount} MÁQ.)`;
+            document.getElementById('kpi-installed-breakdown').textContent = `VERDE: ${greenCount} | AZUL: ${blueCount}`;
+            document.getElementById('kpi-coverage-pct').textContent = formatPct(pctMap);
+            document.getElementById('kpi-inv-pct-badge').textContent = formatPct(pctInventory);
+            document.getElementById('kpi-inv-summary-line').textContent = `INVENTÁRIO TOTAL: ${totalInventory} TABLETS (${totalInstalledInv} INST.)`;
+            document.getElementById('kpi-double-count').textContent = String(doubleCount).padStart(2, '0');
+
+            // Atualiza data base no header e input
+            const headerDateEl = document.getElementById('header-base-date');
+            if (headerDateEl) headerDateEl.textContent = `FILIAL - DATA ${inventoryBaseDate}`;
+            const baseDateInput = document.getElementById('inv-base-date');
+            if (baseDateInput && document.activeElement !== baseDateInput) {
+                baseDateInput.value = inventoryBaseDate;
+            }
+
+            // Sincroniza inputs de quantidade e textos editaveis do Inventario CAPPE
+            document.getElementById('inv-filial').textContent = installedTablets;
+            document.querySelectorAll('.inv-input').forEach(inp => {
+                const key = inp.dataset.invKey;
+                if (key && document.activeElement !== inp) {
+                    inp.value = inventoryCounts[key] ?? 0;
+                }
+            });
+            document.querySelectorAll('.inv-label-input').forEach(inp => {
+                const key = inp.dataset.invLabelKey;
+                if (key && document.activeElement !== inp) {
+                    inp.value = inventoryLabels[key] ?? DEFAULT_INV_LABELS[key] ?? '';
+                }
+            });
+            syncInventoryRowsVisibility();
+
+            document.getElementById('inv-inst-total').textContent = totalInstalledInv;
+            document.getElementById('inv-not-total').textContent = notInstalledVal;
+            document.getElementById('inv-grand-total').textContent = totalInventory;
+            document.getElementById('inv-grand-pct').textContent = formatPct(pctInventory);
+
+            // Tabela Resumo por Area
+            const areas = ['01', '02', '03', '04', '05'];
+            const tbody = document.getElementById('area-summary-tbody');
+            tbody.innerHTML = '';
+
+            areas.forEach(areaId => {
+                const list = machines.filter(m => m.area === areaId);
+                const instTablets = list
+                    .filter(m => STATUS_CONFIG[m.status].countsAsInstalled)
+                    .reduce((acc, m) => acc + (m.doubleTablet ? 2 : 1), 0);
+                const pct = list.length ? (instTablets / list.length) * 100 : 0;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-[#F4F4F4] transition';
+                tr.innerHTML = `
+                    <td class="px-4 py-2 font-bold text-[#111111]">ÁREA ${areaId}</td>
+                    <td class="px-3 py-2 text-center font-medium text-[#111111]">${String(list.length).padStart(2, '0')}</td>
+                    <td class="px-3 py-2 text-center font-bold text-[#2E9B33]">${String(instTablets).padStart(2, '0')}</td>
+                    <td class="px-4 py-2 text-right font-semibold text-[#555555]">${formatPct(pct)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('tbl-area-total-inj').textContent = totalMachines;
+            document.getElementById('tbl-area-total-tab').textContent = installedTablets;
+            document.getElementById('tbl-area-total-pct').textContent = formatPct(pctMap);
+        }
+
+        /**
+         * Legenda clicavel com multipla selecao e contagem real de tablets (2T · 2 CAV)
+         */
+        function renderLegend() {
+            const bar = document.getElementById('legend-bar');
+            bar.innerHTML = '';
+
+            Object.values(STATUS_CONFIG).forEach(st => {
+                const list = machines.filter(m => m.status === st.id);
+                const machCount = list.length;
+                const tabCount = list.reduce((acc, m) => acc + (m.doubleTablet ? 2 : 1), 0);
+                const countLabel = tabCount !== machCount ? `(${tabCount} TAB. / ${machCount} MÁQ.)` : `(${tabCount})`;
+                const isActive = activeFilters.has(st.id);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide border transition cursor-pointer ${
+                    isActive
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-white text-[#111111] border-[#D4D4D4] hover:border-[#111111]'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-3.5 h-3.5 inline-block border border-[#111111] shrink-0" style="background-color:${st.bg};"></span>
+                    <span>${st.label}</span>
+                    <span class="font-mono tabular-nums font-bold">${countLabel}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    if (activeFilters.has(st.id)) {
+                        activeFilters.delete(st.id);
+                    } else {
+                        activeFilters.add(st.id);
+                    }
+                    document.getElementById('clear-filter-btn').classList.toggle('hidden', activeFilters.size === 0);
+                    renderLegend();
+                    renderFloorplan();
+                });
+                bar.appendChild(btn);
+            });
+
+            const doubleCount = machines.filter(m => m.doubleTablet).length;
+            const doubleBadge = document.createElement('div');
+            doubleBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide border border-[#111111] bg-[#F4F4F4] text-[#111111]';
+            doubleBadge.innerHTML = `
+                <span class="bg-[#FDE800] text-[#111111] border border-[#111111] font-mono text-[9px] font-extrabold px-1.5 py-0.5">2T · 2 CAV</span>
+                <span>2 tablets = rodando 2 cavidades no momento</span>
+                <span class="font-mono tabular-nums font-bold">(${doubleCount} MÁQ. / ${doubleCount * 2} TAB.)</span>
+            `;
+            bar.appendChild(doubleBadge);
+        }
+
+        function getBancadaLabel(machine) {
+            const b1 = (machine.bancada || '').trim();
+            const b2 = machine.doubleTablet ? (machine.bancada2 || '').trim() : '';
+            if (b1 && b2) return `${b1}/${b2}`;
+            if (b1) return b1;
+            if (b2) return b2;
+            return '';
+        }
+
+        function createMachineElement(machine) {
+            const st = STATUS_CONFIG[machine.status];
+            const normalizedQuery = searchQuery.trim().toLowerCase();
+            const dimmed = activeFilters.size > 0 && !activeFilters.has(machine.status);
+            const b1 = (machine.bancada || '').toLowerCase();
+            const b2 = (machine.bancada2 || '').toLowerCase();
+            const matched = normalizedQuery && (
+                machine.code.toLowerCase().includes(normalizedQuery) ||
+                (b1 && b1.includes(normalizedQuery)) ||
+                (b2 && b2.includes(normalizedQuery))
+            );
+            const bancadaLabel = getBancadaLabel(machine);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `machine-node ${dimmed ? 'machine-dimmed' : ''} ${matched ? 'search-match' : ''}`;
+            btn.style.backgroundColor = st.bg;
+            btn.style.color = st.text;
+            btn.style.borderColor = st.border;
+
+            btn.innerHTML = `
+                ${machine.doubleTablet ? `<span class="double-tag" title="2 tablets: rodando 2 cavidades no momento">2T · 2 CAV</span>` : ''}
+                <span class="${showBancada && bancadaLabel ? '-translate-y-1.5' : ''}">${formatCodeTwoLines(machine.code)}</span>
+                ${showBancada && bancadaLabel ? `<span class="bancada-badge" title="Bancada: ${bancadaLabel}">${bancadaLabel}</span>` : ''}
+                ${machine.note && machine.note !== '*2 tablets' ? `<span class="absolute top-1 right-1 w-1.5 h-1.5 bg-[#111111]"></span>` : ''}
+            `;
+
+            btn.addEventListener('click', () => openDrawer(machine.code));
+            btn.addEventListener('mouseenter', e => showTooltip(e, machine));
+            btn.addEventListener('mousemove', moveTooltip);
+            btn.addEventListener('mouseleave', hideTooltip);
+
+            return btn;
+        }
+
+        function renderFloorplan() {
+            const groups = {
+                a04:   document.getElementById('area-04-container'),
+                a03L:  document.getElementById('area-03-left'),
+                a03R:  document.getElementById('area-03-right'),
+                a01R1: document.getElementById('area-01-row1'),
+                a01R2: document.getElementById('area-01-row2'),
+                a02R1: document.getElementById('area-02-row1'),
+                a02R2: document.getElementById('area-02-row2'),
+                a05:   document.getElementById('area-05-container')
+            };
+
+            Object.values(groups).forEach(el => {
+                if (el) el.innerHTML = '';
+            });
+
+            machines.forEach(machine => {
+                const target = groups[machine.group];
+                if (target) {
+                    target.appendChild(createMachineElement(machine));
+                }
             });
         }
 
